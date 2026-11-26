@@ -1,8 +1,10 @@
 package dev.pinyinduck.android
 
 import android.graphics.Rect
+import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.UiObject2
 import dev.pinyinduck.android.ui.KEYBOARD_TAG
 import dev.pinyinduck.android.ui.LEFTOVER_CHIP_TAG
@@ -130,14 +132,58 @@ class SentenceSlotDeviceTest {
                 leftover = keyboard.findAllTagged(LEFTOVER_CHIP_TAG, slot).isNotEmpty(),
                 more = keyboard.findAllTagged(MORE_WORDS_CHIP_TAG, slot).isNotEmpty(),
             )
+        val geometry = slotGeometry(slot)
+        Log.i(GEOMETRY_LOG_TAG, "\"${state.input}\" shows ${shown.label}: $geometry")
         if (shown != state.chips) {
             failTest(
                 "Wrong state for \"${state.input}\": expected ${state.chips.label}, but the slot shows " +
                     "${shown.label} (${chipsIn(slot).joinToString { it.label }}). The words' widths or the " +
-                    "sentence have changed; pick a new input for this state.",
+                    "sentence have changed; pick a new input for this state. Geometry: $geometry",
             )
         }
         return slot
+    }
+
+    /**
+     * What decides whether the slot's words fit, in dp: the display, the keyboard, the slot and
+     * every line and chip in it. Logged on every run under [GEOMETRY_LOG_TAG], so a run that
+     * passes can be compared with one that fails.
+     */
+    private fun slotGeometry(slot: UiObject2): String {
+        val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+        val resources = InstrumentationRegistry.getInstrumentation().targetContext.resources
+        val metrics = resources.displayMetrics
+        val config = resources.configuration
+
+        fun dp(px: Int) = "%.1f".format(px / density)
+
+        fun bounds(r: Rect) = "x ${dp(r.left)}..${dp(r.right)} (w ${dp(r.width())}), y ${dp(r.top)}..${dp(r.bottom)}"
+        val keyboardRect = keyboard.findTag(KEYBOARD_TAG)?.visibleBounds
+        val lines =
+            slot.children.joinToString("; ") { child ->
+                "${child.resourceName ?: "-"} \"${child.text ?: child.contentDescription ?: ""}\" ${bounds(child.visibleBounds)}"
+            }
+        // The emulator enables the device's cutout overlay over adb after boot; without it a
+        // Pixel 6 has no punch hole, and the landscape keyboard gains the 48 dp it would inset.
+        val enabledOverlays =
+            device
+                .executeShellCommand("cmd overlay list")
+                .lines()
+                .filter { it.contains("[x]") && it.contains("emulation") }
+                .joinToString { it.substringAfter("] ").trim() }
+        val cutout =
+            device
+                .executeShellCommand("dumpsys window displays")
+                .lines()
+                .firstOrNull { it.contains("mDisplayCutout=") }
+                ?.substringAfter("mDisplayCutout=")
+                ?.substringBefore(" waterfall")
+        return "enabled emulation overlays [$enabledOverlays], cutout $cutout; " +
+            "display ${metrics.widthPixels}x${metrics.heightPixels} px, density ${metrics.density}, " +
+            "fontScale ${config.fontScale}, rotation ${device.displayRotation}, " +
+            "screen ${config.screenWidthDp}x${config.screenHeightDp} dp; " +
+            "keyboard ${keyboardRect?.let(::bounds)}; slot ${bounds(slot.visibleBounds)}; " +
+            "slot desc \"${slot.contentDescription}\"; children: $lines"
     }
 
     private fun chipsIn(slot: UiObject2): List<LabelledBounds> =
@@ -206,6 +252,9 @@ class SentenceSlotDeviceTest {
     private companion object {
         /** Pinyin, Hanzi and gloss. */
         const val BLOCK_LINES = 3
+
+        /** The logcat tag [slotGeometry] logs under. */
+        const val GEOMETRY_LOG_TAG = "SlotGeometry"
 
         /** No chips: a full sentence of two short words, 你好 吗, which fit with room to spare. */
         val NO_CHIPS = SlotState("nihaoma", "Sentence 你好吗, ", SlotChips.NONE)

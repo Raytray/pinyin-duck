@@ -1,6 +1,7 @@
 package dev.pinyinduck.android
 
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.UiDevice
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue
 import org.junit.rules.ExternalResource
@@ -23,6 +24,7 @@ class PinyinDuckImeRule : ExternalResource() {
 
     override fun before() {
         assertBigramsPackaged()
+        enableDeviceOverlays()
 
         saved =
             SavedImeSettings(
@@ -67,6 +69,31 @@ class PinyinDuckImeRule : ExternalResource() {
         )
     }
 
+    /**
+     * Makes the emulator look like the Pixel 6 the managed device is, punch-hole cutout included.
+     *
+     * The emulator turns these overlays on itself over adb after the first boot, and the boot
+     * snapshot keeps them. On the homelab runner a snapshot was saved without them, so the phone
+     * had no cutout and the landscape keyboard gained the 48 dp the cutout insets, enough for the
+     * landscape Sentence slot inputs to stop overflowing. Enabling them here makes every run
+     * match the device, whichever snapshot it booted from. Left on afterwards: the managed
+     * device boots read-only, so nothing outlives the run. Only missing ones are enabled, since
+     * each change re-lays out every window.
+     */
+    private fun enableDeviceOverlays() {
+        val missing = disabledDeviceOverlays()
+        if (missing.isEmpty()) return
+        missing.forEach { shell("cmd overlay enable-exclusive --category $it") }
+        UiDevice.getInstance(instrumentation).waitForIdle()
+        val stillMissing = disabledDeviceOverlays()
+        assertTrue("Could not enable the Pixel 6 device overlays $stillMissing", stillMissing.isEmpty())
+    }
+
+    private fun disabledDeviceOverlays(): List<String> {
+        val enabled = shell("cmd overlay list").lines().filter { it.contains("[x]") }
+        return DEVICE_OVERLAYS.filter { overlay -> enabled.none { it.trim().endsWith(" $overlay") } }
+    }
+
     private data class SavedImeSettings(
         val defaultIme: String,
         val wasEnabled: Boolean,
@@ -77,5 +104,9 @@ class PinyinDuckImeRule : ExternalResource() {
 
     private companion object {
         const val PINYIN_DUCK = "$PACKAGE/.ime.PinyinDuckImeService"
+
+        /** The overlays the emulator enables for the `Pixel 6` device: the display, and System UI. */
+        val DEVICE_OVERLAYS =
+            listOf("com.android.internal.emulation.pixel_6", "com.android.systemui.emulation.pixel_6")
     }
 }
