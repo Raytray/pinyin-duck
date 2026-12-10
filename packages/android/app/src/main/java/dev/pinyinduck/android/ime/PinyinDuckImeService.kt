@@ -413,7 +413,15 @@ class PinyinDuckImeService :
         fieldPolicy = FieldPolicy.forInputType(info?.inputType ?: 0)
         session?.direct = fieldPolicy.direct
         // A new field also closes the Candidate detail bubble (#11).
-        uiState = uiState.copy(shift = false, expanded = false, layout = fieldPolicy.layout, detail = null, wordMenu = null)
+        uiState =
+            uiState.copy(
+                shift = false,
+                expanded = false,
+                layout = fieldPolicy.layout,
+                direct = fieldPolicy.direct,
+                detail = null,
+                wordMenu = null,
+            )
     }
 
     override fun onFinishInput() {
@@ -613,12 +621,7 @@ class PinyinDuckImeService :
                 uiState = uiState.copy(shift = false)
             }
             is KeyAction.Digit -> session.typeDigit(action.value)
-            is KeyAction.Symbol -> {
-                // Punctuation cannot continue a composition, so `nihao` then `.` commits the
-                // typed pinyin as text and adds the full stop, instead of dropping it.
-                session.commitRawText()
-                editor.commitText(action.value)
-            }
+            is KeyAction.Symbol -> session.typePunctuation(action.value)
             KeyAction.Backspace -> session.backspace()
             KeyAction.Space -> session.space()
             KeyAction.Enter -> session.enter()

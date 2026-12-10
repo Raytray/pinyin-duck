@@ -292,15 +292,20 @@ class PinyinDuckSession(
     }
 
     /**
-     * Ends the composition, leaving the typed pinyin in the editor as ordinary text.
+     * Types a punctuation mark, finishing any composition first.
      *
-     * Used when a key arrives that cannot continue a composition, such as a punctuation
-     * mark: `nihao` followed by a full stop becomes `nihao.`, not a silently dropped
-     * composition.
+     * Punctuation cannot continue pinyin, so like Space it commits the highlighted candidate,
+     * then the mark: `nihao` then `。` becomes 你好。 rather than `nihao。`. Pinyin the chosen
+     * candidate did not cover (the `hao` after 你, or `qqq` with no candidate at all) is kept as
+     * text before the mark, so nothing typed is dropped. Raw pinyin stays reachable through the
+     * clear key, which abandons the composition, and Enter.
      */
-    fun commitRawText() {
-        if (!isComposing) return
-        keepBufferAsText()
+    fun typePunctuation(mark: String) {
+        if (isComposing) {
+            if (selectedIndex in candidates.indices) commitCandidate(selectedIndex)
+            if (isComposing) keepBufferAsText()
+        }
+        sink.commitText(mark)
     }
 
     private fun commitCandidate(index: Int) {

@@ -616,7 +616,7 @@ private fun KeyboardGrid(
     state: KeyboardUiState,
     callbacks: KeyboardCallbacks,
 ) {
-    val rows = keyRows(state.layout, state.shift)
+    val rows = keyRows(state.layout, state.shift, state.direct)
     Column(
         modifier =
             Modifier
@@ -720,6 +720,8 @@ private fun RowScope.KeyboardKey(
                 when {
                     key.label.length > 3 -> 12.sp
                     key.label == "space" -> 12.sp
+                    // Two full-width glyphs (？！ …… ——) would fill a whole key at 18sp.
+                    key.label.length == 2 -> 14.sp
                     else -> 18.sp
                 },
             fontWeight = if (key.style == KeyStyle.ACCENT) FontWeight.Bold else FontWeight.Normal,

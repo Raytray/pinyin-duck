@@ -540,11 +540,40 @@ class PinyinDuckSessionTest {
     }
 
     @Test
-    fun committingRawTextWithNothingComposingIsHarmless() {
+    fun punctuationWithNothingComposingJustInsertsTheMark() {
         session.typeDigit(4)
-        session.commitRawText()
+        session.typePunctuation("。")
 
-        assertEquals("4", editor.text.toString())
+        assertEquals("4。", editor.text)
+        assertFalse(session.isComposing)
+    }
+
+    @Test
+    fun punctuationCommitsTheHighlightedCandidateThenTheMark() {
+        type("nihao")
+        session.typePunctuation("。")
+
+        assertEquals("你好。", editor.text)
+        assertFalse(session.isComposing)
+    }
+
+    @Test
+    fun punctuationCommitsTheCandidateTheUserHighlighted() {
+        type("nihao")
+        session.moveSelection(session.candidates.indexOfFirst { it.hanzi == "你" })
+        session.typePunctuation("，")
+
+        // 你 covers only `ni`; the leftover `hao` is kept as text so no input is lost.
+        assertEquals("你hao，", editor.text)
+        assertFalse(session.isComposing)
+    }
+
+    @Test
+    fun punctuationAfterPinyinWithNoCandidateKeepsTheRawLetters() {
+        type("qqq")
+        session.typePunctuation("？")
+
+        assertEquals("qqq？", editor.text)
         assertFalse(session.isComposing)
     }
 

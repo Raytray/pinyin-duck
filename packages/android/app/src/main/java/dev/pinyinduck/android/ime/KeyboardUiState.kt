@@ -28,6 +28,8 @@ data class KeyboardUiState(
     val script: ScriptType = ScriptType.SIMPLIFIED,
     val shift: Boolean = false,
     val layout: KeyLayout = KeyLayout.LETTERS,
+    /** The field takes text as typed (email, URL, password), so the letter page keeps ASCII `,` `.`. */
+    val direct: Boolean = false,
     /** Whether the full candidate list is showing instead of the strip. */
     val expanded: Boolean = false,
     /** The open Candidate detail bubble, or null while it is closed. */

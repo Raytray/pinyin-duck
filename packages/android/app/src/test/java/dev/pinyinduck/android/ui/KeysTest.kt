@@ -106,4 +106,50 @@ class KeysTest {
             assertTrue("$layout bottom row lost enter", bottom.any { it is KeyAction.Enter })
         }
     }
+
+    private fun symbols(layout: KeyLayout): List<String> = actions(layout).filterIsInstance<KeyAction.Symbol>().map { it.value }
+
+    @Test
+    fun theLetterPageTypesChineseCommaAndFullStop() {
+        val symbols = symbols(KeyLayout.LETTERS)
+
+        assertTrue("，" in symbols)
+        assertTrue("。" in symbols)
+        assertTrue("," !in symbols && "." !in symbols)
+    }
+
+    @Test
+    fun theChinesePunctuationPageOffersTheCommonMarks() {
+        val symbols = symbols(KeyLayout.PUNCTUATION)
+
+        for (mark in listOf("？", "！", "、", "：", "；", "“", "”", "‘", "’", "《", "》", "（", "）", "……", "——", "「", "」", "·")) {
+            assertTrue("missing $mark", mark in symbols)
+        }
+    }
+
+    @Test
+    fun asciiPunctuationStaysOnTheNumberPage() {
+        val symbols = symbols(KeyLayout.NUMBERS)
+
+        assertTrue("," in symbols && "." in symbols && "?" in symbols && "!" in symbols)
+    }
+
+    @Test
+    fun theChinesePunctuationPageIsOpenedFromLettersAndLeftToLettersOrNumbers() {
+        assertTrue(actions(KeyLayout.LETTERS).any { it is KeyAction.SwitchTo && it.layout == KeyLayout.PUNCTUATION })
+        for (target in listOf(KeyLayout.LETTERS, KeyLayout.NUMBERS)) {
+            assertTrue(
+                "no key from the punctuation page to $target",
+                actions(KeyLayout.PUNCTUATION).any { it is KeyAction.SwitchTo && it.layout == target },
+            )
+        }
+    }
+
+    @Test
+    fun aDirectFieldKeepsAsciiCommaAndFullStopOnTheLetterPage() {
+        val symbols = keyRows(KeyLayout.LETTERS, shift = false, direct = true).flatten().map { it.action }
+        val values = symbols.filterIsInstance<KeyAction.Symbol>().map { it.value }
+
+        assertEquals(listOf(",", "."), values)
+    }
 }

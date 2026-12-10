@@ -1,7 +1,7 @@
 package dev.pinyinduck.android.ui
 
-/** The three keyboard layers, toggled with the ?123 key. */
-enum class KeyLayout { LETTERS, NUMBERS, SYMBOLS }
+/** The keyboard layers: letters, numbers (?123), ASCII symbols (?#+=) and Chinese punctuation. */
+enum class KeyLayout { LETTERS, NUMBERS, SYMBOLS, PUNCTUATION }
 
 /** What a key does when tapped. */
 sealed interface KeyAction {
@@ -75,6 +75,35 @@ private fun lettersOf(
 
 private fun symbolsOf(row: String): List<KeySpec> = row.map { KeySpec(KeyAction.Symbol(it.toString()), it.toString()) }
 
+private fun marksOf(vararg marks: String): List<KeySpec> = marks.map { KeySpec(KeyAction.Symbol(it), it) }
+
+private fun switchTo(
+    layout: KeyLayout,
+    label: String,
+    width: Float = 1f,
+) = KeySpec(KeyAction.SwitchTo(layout), label, KeyStyle.SPECIAL, width)
+
+private val backspaceKey = KeySpec(KeyAction.Backspace, "⌫", KeyStyle.SPECIAL, 1.5f)
+
+/**
+ * The bottom row every layer shares: a switch key, a comma, space, a full stop and Enter.
+ *
+ * An [extra] switch key after the full stop takes one unit from the space bar, so the row
+ * keeps its width.
+ */
+private fun bottomRow(
+    switch: KeySpec,
+    comma: String,
+    period: String,
+    extra: KeySpec? = null,
+): List<KeySpec> =
+    listOf(switch) +
+        marksOf(comma) +
+        KeySpec(KeyAction.Space, "space", KeyStyle.NORMAL, if (extra == null) 4f else 3f) +
+        marksOf(period) +
+        listOfNotNull(extra) +
+        KeySpec(KeyAction.Enter, "↵", KeyStyle.ACCENT)
+
 private fun digitsOf(row: String): List<KeySpec> = row.map { char -> KeySpec(KeyAction.Digit(char - '0'), char.toString()) }
 
 /**
@@ -86,64 +115,46 @@ private fun digitsOf(row: String): List<KeySpec> = row.map { char -> KeySpec(Key
 fun keyRows(
     layout: KeyLayout,
     shift: Boolean,
+    direct: Boolean = false,
 ): List<List<KeySpec>> =
     when (layout) {
         KeyLayout.LETTERS ->
             listOf(
                 lettersOf("qwertyuiop", shift),
                 lettersOf("asdfghjkl", shift),
-                listOf(KeySpec(KeyAction.Shift, "⇧", KeyStyle.SPECIAL, 1.5f)) +
-                    lettersOf("zxcvbnm", shift) +
-                    listOf(KeySpec(KeyAction.Backspace, "⌫", KeyStyle.SPECIAL, 1.5f)),
-                listOf(
-                    // Two hops, because the number layer is in the way of the symbol layer.
-                    KeySpec(KeyAction.SwitchTo(KeyLayout.NUMBERS), "?123", KeyStyle.SPECIAL),
-                    KeySpec(KeyAction.Symbol(","), ","),
-                    KeySpec(KeyAction.Space, "space", KeyStyle.NORMAL, 4f),
-                    KeySpec(KeyAction.Symbol("."), "."),
-                    KeySpec(KeyAction.Enter, "↵", KeyStyle.ACCENT),
-                ),
+                listOf(KeySpec(KeyAction.Shift, "⇧", KeyStyle.SPECIAL, 1.5f)) + lettersOf("zxcvbnm", shift) + backspaceKey,
+                // Two hops to the symbol layer, because the number layer is in the way.
+                // Email, URL and password fields take ASCII: a full-width full stop would break an
+                // address, and there is no pinyin to punctuate. Otherwise the Chinese marks live
+                // here, with the rest one page away on ？！ (ASCII is on ?123 and ?#+=).
+                if (direct) {
+                    bottomRow(switchTo(KeyLayout.NUMBERS, "?123"), ",", ".")
+                } else {
+                    bottomRow(switchTo(KeyLayout.NUMBERS, "?123"), "，", "。", switchTo(KeyLayout.PUNCTUATION, "？！"))
+                },
             )
 
         KeyLayout.NUMBERS ->
             listOf(
                 digitsOf("1234567890"),
                 symbolsOf("@#\$%&*-+()"),
-                listOf(
-                    KeySpec(KeyAction.SwitchTo(KeyLayout.LETTERS), "ABC", KeyStyle.SPECIAL, 1.5f),
-                    KeySpec(KeyAction.Symbol("!"), "!"),
-                    KeySpec(KeyAction.Symbol("?"), "?"),
-                    KeySpec(KeyAction.Symbol("'"), "'"),
-                    KeySpec(KeyAction.Symbol("\""), "\""),
-                    KeySpec(KeyAction.Backspace, "⌫", KeyStyle.SPECIAL, 1.5f),
-                ),
-                listOf(
-                    KeySpec(KeyAction.SwitchTo(KeyLayout.SYMBOLS), "?#+=", KeyStyle.SPECIAL),
-                    KeySpec(KeyAction.Symbol(","), ","),
-                    KeySpec(KeyAction.Space, "space", KeyStyle.NORMAL, 4f),
-                    KeySpec(KeyAction.Symbol("."), "."),
-                    KeySpec(KeyAction.Enter, "↵", KeyStyle.ACCENT),
-                ),
+                listOf(switchTo(KeyLayout.LETTERS, "ABC", 1.5f)) + marksOf("!", "?", "'", "\"") + backspaceKey,
+                bottomRow(switchTo(KeyLayout.SYMBOLS, "?#+="), ",", "."),
             )
 
         KeyLayout.SYMBOLS ->
             listOf(
                 symbolsOf("~`|\\^;:"),
                 symbolsOf("_+=<>€£¥·"),
-                listOf(
-                    KeySpec(KeyAction.SwitchTo(KeyLayout.NUMBERS), "123", KeyStyle.SPECIAL, 1.5f),
-                    KeySpec(KeyAction.Symbol("("), "("),
-                    KeySpec(KeyAction.Symbol(")"), ")"),
-                    KeySpec(KeyAction.Symbol("["), "["),
-                    KeySpec(KeyAction.Symbol("]"), "]"),
-                    KeySpec(KeyAction.Backspace, "⌫", KeyStyle.SPECIAL, 1.5f),
-                ),
-                listOf(
-                    KeySpec(KeyAction.SwitchTo(KeyLayout.LETTERS), "ABC", KeyStyle.SPECIAL),
-                    KeySpec(KeyAction.Symbol(","), ","),
-                    KeySpec(KeyAction.Space, "space", KeyStyle.NORMAL, 4f),
-                    KeySpec(KeyAction.Symbol("."), "."),
-                    KeySpec(KeyAction.Enter, "↵", KeyStyle.ACCENT),
-                ),
+                listOf(switchTo(KeyLayout.NUMBERS, "123", 1.5f)) + marksOf("(", ")", "[", "]") + backspaceKey,
+                bottomRow(switchTo(KeyLayout.LETTERS, "ABC"), ",", "."),
+            )
+
+        KeyLayout.PUNCTUATION ->
+            listOf(
+                symbolsOf("？！、：；“”‘’·"),
+                marksOf("《", "》", "（", "）", "【", "】", "……", "——"),
+                listOf(switchTo(KeyLayout.LETTERS, "ABC", 1.5f)) + marksOf("「", "」") + backspaceKey,
+                bottomRow(switchTo(KeyLayout.NUMBERS, "?123"), "，", "。"),
             )
     }
