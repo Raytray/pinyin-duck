@@ -97,7 +97,7 @@ object KeyRouting {
             KeyEvent.KEYCODE_DPAD_RIGHT -> Outcome.Move(1)
             KeyEvent.KEYCODE_DPAD_UP -> Outcome.MoveByPage(-1)
             KeyEvent.KEYCODE_DPAD_DOWN -> Outcome.MoveByPage(1)
-            else -> unicodeAction(unicode, shift)
+            else -> unicodeAction(unicode)
         }
 
     /**
@@ -107,17 +107,13 @@ object KeyRouting {
      * as digits rather than as letters: whether one is a tone number is a decision for the
      * session, which knows whether a composition is active.
      */
-    private fun unicodeAction(
-        unicode: Char,
-        shift: Boolean,
-    ): Outcome? =
+    private fun unicodeAction(unicode: Char): Outcome? =
         when {
             unicode == '\'' -> Outcome.Act(KeyAction.Letter('\''))
             unicode in '0'..'9' -> Outcome.Act(KeyAction.Digit(unicode - '0'))
             unicode in 'a'..'z' -> Outcome.Act(KeyAction.Letter(unicode))
-            // Shift changes nothing but the case of the letter, and the session lowercases the
-            // query before searching, so the key still carries a lower-case letter.
-            unicode in 'A'..'Z' && shift -> Outcome.Act(KeyAction.Letter(unicode.lowercaseChar()))
+            // Shift is only case: a capital composes like its lower-case letter, as it does from
+            // the on-screen keyboard, so the key carries the lower-case letter.
             unicode in 'A'..'Z' -> Outcome.Act(KeyAction.Letter(unicode.lowercaseChar()))
             else -> null
         }

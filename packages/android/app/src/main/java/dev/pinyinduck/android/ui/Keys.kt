@@ -67,8 +67,8 @@ private fun lettersOf(
     shift: Boolean,
 ): List<KeySpec> =
     row.map { char ->
-        // The session lowercases the query before searching, so an upper-case letter is
-        // safe to pass straight through.
+        // The session lowercases a letter as it composes it, so an upper-case letter is safe to
+        // pass straight through.
         val letter = if (shift) char.uppercaseChar() else char
         KeySpec(KeyAction.Letter(letter), letter.toString())
     }

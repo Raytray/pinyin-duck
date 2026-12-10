@@ -91,6 +91,24 @@ class PinyinDuckSessionTest {
     }
 
     @Test
+    fun aLeadingCapitalComposesLikeAnyOtherLetter() {
+        type("Nihao")
+
+        assertEquals("nihao", session.buffer)
+        assertTrue(session.isComposing)
+        assertTrue("expected candidates for Nihao", session.hasCandidates)
+        assertEquals("", editor.committed.toString())
+    }
+
+    @Test
+    fun aCapitalMidWordComposesLikeAnyOtherLetter() {
+        type("niHao")
+        session.space()
+
+        assertEquals("你好", editor.text.toString())
+    }
+
+    @Test
     fun spaceCommitsTheTopCandidate() {
         type("nihao")
         session.space()

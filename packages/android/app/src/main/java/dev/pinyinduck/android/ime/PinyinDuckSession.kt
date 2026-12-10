@@ -167,9 +167,20 @@ class PinyinDuckSession(
         refresh()
     }
 
-    /** Appends a letter to the composition, or inserts it directly when not composing. */
-    fun typeLetter(letter: Char) {
-        if (direct || (!isComposing && !isPinyinLetter(letter))) {
+    /**
+     * Appends a letter to the composition, or inserts it directly when not composing.
+     *
+     * Shift is only case, never a Latin escape: a capital composes exactly like its lower-case
+     * letter, wherever it falls in the word and whichever keyboard sent it. A direct field is
+     * the exception, since there the letter goes to the app as typed.
+     */
+    fun typeLetter(typed: Char) {
+        if (direct) {
+            sink.commitText(typed.toString())
+            return
+        }
+        val letter = if (typed in 'A'..'Z') typed.lowercaseChar() else typed
+        if (!isComposing && !isPinyinLetter(letter)) {
             sink.commitText(letter.toString())
             return
         }
