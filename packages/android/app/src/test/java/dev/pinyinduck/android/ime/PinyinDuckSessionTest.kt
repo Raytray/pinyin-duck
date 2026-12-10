@@ -42,18 +42,17 @@ class PinyinDuckSessionTest {
             composing = ""
         }
 
-        override fun deleteSurrounding(
-            before: Int,
-            after: Int,
-        ) {
-            // The cursor sits at the end of the composing region, so a delete takes from
-            // there first and only then from committed text.
-            val fromComposing = if (before < composing.length) before else composing.length
-            composing = composing.dropLast(fromComposing)
-            val remaining = before - fromComposing
-            if (remaining > 0) {
-                val start = (committed.length - remaining).coerceAtLeast(0)
-                committed.delete(start, committed.length)
+        /** The committed text the user has selected, as `InputConnection` would report it. */
+        var selection = ""
+
+        override fun sendBackspace() {
+            // What a `KEYCODE_DEL` does in a real editor: the selection if there is one,
+            // otherwise a single character behind the cursor.
+            if (selection.isNotEmpty()) {
+                committed.setLength(committed.length - selection.length)
+                selection = ""
+            } else {
+                committed.setLength((committed.length - 1).coerceAtLeast(0))
             }
         }
 
@@ -310,6 +309,18 @@ class PinyinDuckSessionTest {
         session.backspace()
 
         assertEquals("h", editor.text.toString())
+    }
+
+    @Test
+    fun backspaceWithNoCompositionDeletesTheSelection() {
+        // `deleteSurroundingText` leaves a selection alone and eats the text before it, so
+        // the keyboard has to send a Backspace key press and let the editor decide.
+        editor.commitText("你好我")
+        editor.selection = "你好我"
+
+        session.backspace()
+
+        assertEquals("", editor.text.toString())
     }
 
     @Test

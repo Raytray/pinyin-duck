@@ -665,13 +665,9 @@ class PinyinDuckImeService :
             currentInputConnection?.commitText(text, 1)
         }
 
-        override fun deleteSurrounding(
-            before: Int,
-            after: Int,
-        ) {
-            if (before == 0 && after == 0) return
-            currentInputConnection?.deleteSurroundingText(before, after)
-        }
+        // The SDK helper stamps the events and marks them as coming from a soft keyboard, so an
+        // editor treats them like a real key press on the on-screen keyboard.
+        override fun sendBackspace() = sendDownUpKeyEvents(KeyEvent.KEYCODE_DEL)
 
         /**
          * Performs the field's own action when it declared one.

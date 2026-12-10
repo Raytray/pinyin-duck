@@ -232,12 +232,12 @@ class PinyinDuckSession(
     }
 
     /**
-     * Backspace: removes the last buffered character, or deletes before the cursor when
-     * nothing is being composed.
+     * Backspace: removes the last buffered character, or sends a Backspace key press when
+     * nothing is being composed, so the editor deletes the selection or one grapheme.
      */
     fun backspace() {
         if (!isComposing) {
-            sink.deleteSurrounding(1)
+            sink.sendBackspace()
             return
         }
         edit(buffer.dropLast(1))

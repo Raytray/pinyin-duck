@@ -20,11 +20,11 @@ interface TextSink {
     /** Inserts text at the cursor, finalising any composing region. */
     fun commitText(text: String)
 
-    /** Deletes [before] characters behind the cursor and [after] in front of it. */
-    fun deleteSurrounding(
-        before: Int,
-        after: Int = 0,
-    )
+    /**
+     * Sends a Backspace key press, so the editor deletes the selection if there is one and
+     * otherwise one grapheme behind the cursor.
+     */
+    fun sendBackspace()
 
     /** Sends a raw key event, for Enter and the like. */
     fun sendEnter()
