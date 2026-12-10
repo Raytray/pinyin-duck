@@ -128,9 +128,16 @@ object KeyRouting {
      * A search box wants `IME_ACTION_SEARCH`, not a newline, and `imeOptions` is the only
      * place that says which. `IME_ACTION_NONE` and `IME_ACTION_UNSPECIFIED` both mean the
      * field has no opinion, so a raw Enter is sent.
+     *
+     * `IME_FLAG_NO_ENTER_ACTION` overrides the action: `TextView` sets it on every multiline
+     * field to mean "Enter is a newline here", even though the field still reports an action
+     * (usually NEXT) for its action button. Honouring that action would move focus instead of
+     * typing a line break in a chat or notes app.
      */
     fun usesEditorAction(imeOptions: Int?): Boolean {
-        val action = imeOptions?.let { it and EditorInfo.IME_MASK_ACTION } ?: return false
+        val options = imeOptions ?: return false
+        if (options and EditorInfo.IME_FLAG_NO_ENTER_ACTION != 0) return false
+        val action = options and EditorInfo.IME_MASK_ACTION
         return action != EditorInfo.IME_ACTION_NONE && action != EditorInfo.IME_ACTION_UNSPECIFIED
     }
 

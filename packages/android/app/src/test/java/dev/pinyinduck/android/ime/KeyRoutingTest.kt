@@ -202,6 +202,33 @@ class KeyRoutingTest {
         assertEquals(EditorInfo.IME_ACTION_DONE, KeyRouting.editorAction(options))
     }
 
+    @Test
+    fun aMultilineFieldSendsANewlineInsteadOfItsAction() {
+        // `TextView` sets `IME_FLAG_NO_ENTER_ACTION` on every multiline field: Enter is a
+        // newline there, whatever action the field shows on its own button.
+        val actions =
+            listOf(
+                EditorInfo.IME_ACTION_NEXT,
+                EditorInfo.IME_ACTION_SEND,
+                EditorInfo.IME_ACTION_SEARCH,
+                EditorInfo.IME_ACTION_DONE,
+                EditorInfo.IME_ACTION_GO,
+                EditorInfo.IME_ACTION_NONE,
+            )
+        for (action in actions) {
+            val options = action or EditorInfo.IME_FLAG_NO_ENTER_ACTION
+            assertFalse(KeyRouting.usesEditorAction(options))
+            assertNull(KeyRouting.editorAction(options))
+        }
+    }
+
+    @Test
+    fun aSingleLineFieldWithoutTheFlagStillUsesItsAction() {
+        for (action in listOf(EditorInfo.IME_ACTION_SEARCH, EditorInfo.IME_ACTION_SEND, EditorInfo.IME_ACTION_DONE)) {
+            assertEquals(action, KeyRouting.editorAction(action or EditorInfo.IME_FLAG_NO_EXTRACT_UI))
+        }
+    }
+
     private companion object {
         /** A key code that is not one the keyboard handles. */
         const val KEYCODE_UNKNOWN = KeyEvent.KEYCODE_BUTTON_A

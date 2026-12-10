@@ -677,7 +677,9 @@ class PinyinDuckImeService :
          * Performs the field's own action when it declared one.
          *
          * A search box wants `IME_ACTION_SEARCH` rather than a newline, and the field's
-         * `imeOptions` is the only place that says which.
+         * `imeOptions` is the only place that says which. A field flagged
+         * `IME_FLAG_NO_ENTER_ACTION`, which `TextView` does for every multiline field, gets a
+         * raw Enter key event instead, so Enter types a newline there.
          */
         override fun sendEnter() {
             val connection = currentInputConnection ?: return
