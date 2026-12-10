@@ -192,6 +192,17 @@ jobs:
         with:
           packages: 'platform-tools platforms;android-37.0 ndk;27.2.12479018'
 
+      # Robolectric downloads its android-all runtime jars (~190MB each) straight from Maven
+      # Central into ~/.m2 on every test run, which setup-java's Gradle cache does not cover.
+      # Without this, repeated runs get rate-limited (HTTP 429) and the unit tests fail. The key
+      # changes only with the Robolectric version or the pinned sdk, the inputs to which jars it fetches.
+      - name: Cache Robolectric runtime jars
+        if: ${{ matrix.package == 'android' }}
+        uses: actions/cache@v6
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ hashFiles('packages/android/gradle/libs.versions.toml', 'packages/android/app/src/test/resources/robolectric.properties') }}
+
       # Builds librime and the smoke harness, so the rime `ci` script's `test:rime` types
       # into a real engine instead of reporting it missing and skipping.
       - name: Build librime
