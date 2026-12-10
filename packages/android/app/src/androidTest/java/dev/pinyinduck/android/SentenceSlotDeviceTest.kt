@@ -282,16 +282,24 @@ class SentenceSlotDeviceTest {
             SlotState("woxianghekafeiv", "Sentence 我想喝咖啡, wǒ xiǎng hē kā fēi, then ü", SlotChips.BOTH)
 
         /*
-         * In landscape the slot is about 294 dp wide, against about 124 dp of content in
-         * portrait, so the portrait inputs fit without a chip. This is the longest input
-         * (the keyboard composes 20 letters at most) that still overflows. The "+N chip only"
-         * state has no landscape check: no full sentence of 20 letters or fewer overflows
-         * a 294 dp slot (我爱吃也不想我, 18 letters, still fits).
+         * In landscape the slot is 294 dp wide on a Pixel 6 and 312 dp on a Pixel 10 Pro (both read
+         * from the `SlotGeometry` log), against about 124 dp of content in portrait, so the portrait
+         * inputs fit without a chip. What overflows is the number of words, not the letters: a word
+         * block is as wide as its gloss, up to 44 dp, so many one-syllable words take far more room
+         * than a few longer ones. The input below is ten words in 18 letters (the keyboard composes
+         * 20 at most): at the 44 dp cap that is roughly 470 dp of blocks, an estimate, not a
+         * measurement. The first landscape input, six words in 18 letters, measured about 270 dp: it
+         * overflowed the Pixel 6's slot but fit the Pixel 10 Pro's. If the sentence stops being this
+         * one, the test says so and asks for a new input; pick one with at least as many words.
          */
 
-        /** Both chips in landscape: the same sentence then "v". */
+        /** Both chips in landscape: ten words of one to three letters, then "v". */
         val LANDSCAPE_BOTH_CHIPS =
-            SlotState("woaichiyebuxianghev", "Sentence 我爱吃也不想和, wǒ ài chī yě bù xiǎng hé, then ü", SlotChips.BOTH)
+            SlotState(
+                "haoaichigenaaoleaov",
+                "Sentence 好爱吃根啊啊哦了啊哦, hǎo ài chī gēn ā ā ó le ā ó, then ü",
+                SlotChips.BOTH,
+            )
 
         /** A composition with word candidates and no Sentence candidate: a single word. */
         const val WORDS_ONLY = "nihao"
