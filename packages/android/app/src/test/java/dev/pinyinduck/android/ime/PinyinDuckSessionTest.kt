@@ -56,6 +56,14 @@ class PinyinDuckSessionTest {
             }
         }
 
+        var finishCount = 0
+
+        override fun finishComposingText() {
+            finishCount++
+            committed.append(composing)
+            composing = ""
+        }
+
         override fun sendEnter() {
             enterCount++
         }
@@ -309,6 +317,84 @@ class PinyinDuckSessionTest {
         session.backspace()
 
         assertEquals("h", editor.text.toString())
+    }
+
+    @Test
+    fun movingTheCursorOutOfTheCompositionLeavesThePinyinAsText() {
+        editor.commitText("你好我")
+        session.typeLetter('m')
+        session.typeLetter('a')
+
+        // The learner taps the start of the field: the cursor is at 0, the span still 3..5.
+        session.onSelectionChanged(0, 0, 3, 5)
+
+        assertEquals("你好我ma", editor.text)
+        assertEquals(1, editor.finishCount)
+        assertEquals("", session.buffer)
+        assertTrue(session.candidates.isEmpty())
+
+        // The next letter starts a new composition rather than extending the old one.
+        session.typeLetter('n')
+        assertEquals("n", session.buffer)
+    }
+
+    @Test
+    fun theCursorSittingAtTheEndOfTheCompositionDoesNotEndIt() {
+        // What the editor reports after our own setComposingText: cursor at the span's end.
+        session.typeLetter('m')
+        session.typeLetter('a')
+
+        session.onSelectionChanged(2, 2, 0, 2)
+
+        assertEquals("ma", session.buffer)
+        assertEquals(0, editor.finishCount)
+    }
+
+    @Test
+    fun selectingTextAcrossTheCompositionEndsIt() {
+        // Only a caret at the end of the span is "still composing": a selection that merely
+        // reaches the span's end has left it.
+        session.typeLetter('m')
+        session.typeLetter('a')
+
+        session.onSelectionChanged(0, 2, 0, 2)
+
+        assertEquals("", session.buffer)
+        assertEquals(1, editor.finishCount)
+    }
+
+    @Test
+    fun aStaleUpdateForAnEarlierSpanDoesNotEndTheComposition() {
+        // Typed `n`, `i`, `h` quickly: a delayed report for the two-letter span arrives while
+        // the buffer is already three letters long.
+        session.typeLetter('n')
+        session.typeLetter('i')
+        session.typeLetter('h')
+
+        session.onSelectionChanged(1, 1, 0, 2)
+
+        assertEquals("nih", session.buffer)
+        assertEquals(0, editor.finishCount)
+    }
+
+    @Test
+    fun aSelectionChangeWithNothingComposingDoesNothing() {
+        session.onSelectionChanged(0, 0, 3, 5)
+
+        assertEquals(0, editor.finishCount)
+    }
+
+    @Test
+    fun anUpdateWithNoComposingRegionDoesNotEndTheComposition() {
+        // A stale report from before a chained commit, or any report with the region gone,
+        // says nothing about where the cursor is relative to the current composition.
+        session.typeLetter('m')
+        session.typeLetter('a')
+
+        session.onSelectionChanged(0, 0, -1, -1)
+
+        assertEquals("ma", session.buffer)
+        assertEquals(0, editor.finishCount)
     }
 
     @Test

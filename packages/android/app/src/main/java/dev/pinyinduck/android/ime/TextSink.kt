@@ -17,6 +17,14 @@ interface TextSink {
      */
     fun setComposingText(text: String)
 
+    /**
+     * Finalises the composing region as ordinary text without moving the cursor.
+     *
+     * [commitText] cannot do this: it also puts the cursor back after the committed text,
+     * which is exactly where the cursor must not go when the learner has moved it elsewhere.
+     */
+    fun finishComposingText()
+
     /** Inserts text at the cursor, finalising any composing region. */
     fun commitText(text: String)
 

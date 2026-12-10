@@ -424,6 +424,20 @@ class PinyinDuckImeService :
             )
     }
 
+    override fun onUpdateSelection(
+        oldSelStart: Int,
+        oldSelEnd: Int,
+        newSelStart: Int,
+        newSelEnd: Int,
+        candidatesStart: Int,
+        candidatesEnd: Int,
+    ) {
+        super.onUpdateSelection(oldSelStart, oldSelEnd, newSelStart, newSelEnd, candidatesStart, candidatesEnd)
+        // The learner tapped elsewhere in the field: the composition ends where it was, and the
+        // next letter starts a new one at the cursor (#87).
+        session?.onSelectionChanged(newSelStart, newSelEnd, candidatesStart, candidatesEnd)
+    }
+
     override fun onFinishInput() {
         super.onFinishInput()
         session?.reset()
@@ -662,6 +676,10 @@ class PinyinDuckImeService :
     private inner class EditorSink : TextSink {
         override fun setComposingText(text: String) {
             currentInputConnection?.setComposingText(text, 1)
+        }
+
+        override fun finishComposingText() {
+            currentInputConnection?.finishComposingText()
         }
 
         override fun commitText(text: String) {

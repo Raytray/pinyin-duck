@@ -260,6 +260,35 @@ class PinyinDuckSession(
         composeNext("")
     }
 
+    /**
+     * The editor reports where the selection and the composing region now are.
+     *
+     * Ends the composition when the cursor has left the composing span, as it does when the
+     * learner taps elsewhere in the field. The pinyin stays in the field as ordinary text,
+     * the way Gboard Pinyin leaves it, and the next letter starts a new composition at the
+     * cursor.
+     *
+     * The updates our own [TextSink.setComposingText] causes put the cursor exactly at the end
+     * of the span, so they do not end it. An update that reports no composing region
+     * ([composingStart] below zero) is ignored: after a chained commit one can arrive for the
+     * region that was just finalised, and it says nothing about the composition now buffered.
+     * So is one whose span is not as long as the buffer, which is stale.
+     */
+    fun onSelectionChanged(
+        selectionStart: Int,
+        selectionEnd: Int,
+        composingStart: Int,
+        composingEnd: Int,
+    ) {
+        if (!isComposing || composingStart < 0) return
+        // Updates arrive asynchronously, so one can describe a span from before our latest edit.
+        // Only a span the length of the current buffer says anything about this composition.
+        if (composingEnd - composingStart != buffer.length) return
+        if (selectionStart == composingEnd && selectionEnd == composingEnd) return
+        sink.finishComposingText()
+        reset()
+    }
+
     /** Toggles Simplified/Traditional, keeping the composition. */
     fun toggleScript() {
         script = script.toggled()
