@@ -30,6 +30,8 @@ data class KeyboardUiState(
     val layout: KeyLayout = KeyLayout.LETTERS,
     /** The field takes text as typed (email, URL, password), so the letter page keeps ASCII `,` `.`. */
     val direct: Boolean = false,
+    /** English mode (#101): letters are typed as Latin text, and the letter page has ASCII marks. */
+    val english: Boolean = false,
     /** Whether the full candidate list is showing instead of the strip. */
     val expanded: Boolean = false,
     /** The open Candidate detail bubble, or null while it is closed. */

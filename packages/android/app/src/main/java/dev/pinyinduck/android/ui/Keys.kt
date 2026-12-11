@@ -41,6 +41,9 @@ sealed interface KeyAction {
 
     data object ToggleScript : KeyAction
 
+    /** Switch between Chinese (pinyin) and English (plain Latin) typing (#101). */
+    data object ToggleEnglish : KeyAction
+
     data object ToggleExpanded : KeyAction
 
     data object Clear : KeyAction
@@ -61,6 +64,10 @@ data class KeySpec(
     val style: KeyStyle = KeyStyle.NORMAL,
     val width: Float = 1f,
 )
+
+/** What the space bar says in each mode, so the mode is always visible (#101). */
+const val CHINESE_SPACE_LABEL = "中文"
+const val ENGLISH_SPACE_LABEL = "English"
 
 private fun lettersOf(
     row: String,
@@ -96,10 +103,11 @@ private fun bottomRow(
     comma: String,
     period: String,
     extra: KeySpec? = null,
+    spaceLabel: String = "space",
 ): List<KeySpec> =
     listOf(switch) +
         marksOf(comma) +
-        KeySpec(KeyAction.Space, "space", KeyStyle.NORMAL, if (extra == null) 4f else 3f) +
+        KeySpec(KeyAction.Space, spaceLabel, KeyStyle.NORMAL, if (extra == null) 4f else 3f) +
         marksOf(period) +
         listOfNotNull(extra) +
         KeySpec(KeyAction.Enter, "↵", KeyStyle.ACCENT)
@@ -116,6 +124,7 @@ fun keyRows(
     layout: KeyLayout,
     shift: Boolean,
     direct: Boolean = false,
+    english: Boolean = false,
 ): List<List<KeySpec>> =
     when (layout) {
         KeyLayout.LETTERS ->
@@ -127,10 +136,19 @@ fun keyRows(
                 // Email, URL and password fields take ASCII: a full-width full stop would break an
                 // address, and there is no pinyin to punctuate. Otherwise the Chinese marks live
                 // here, with the rest one page away on ？！ (ASCII is on ?123 and ?#+=).
+                // English mode (#101) is ASCII too, and the space bar names the mode.
                 if (direct) {
                     bottomRow(switchTo(KeyLayout.NUMBERS, "?123"), ",", ".")
+                } else if (english) {
+                    bottomRow(switchTo(KeyLayout.NUMBERS, "?123"), ",", ".", spaceLabel = ENGLISH_SPACE_LABEL)
                 } else {
-                    bottomRow(switchTo(KeyLayout.NUMBERS, "?123"), "，", "。", switchTo(KeyLayout.PUNCTUATION, "？！"))
+                    bottomRow(
+                        switchTo(KeyLayout.NUMBERS, "?123"),
+                        "，",
+                        "。",
+                        switchTo(KeyLayout.PUNCTUATION, "？！"),
+                        CHINESE_SPACE_LABEL,
+                    )
                 },
             )
 

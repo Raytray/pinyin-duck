@@ -847,6 +847,42 @@ class PinyinDuckSessionTest {
         assertFalse(pending.hasCandidates)
     }
 
+    // --- English mode (#101) ------------------------------------------------------
+
+    @Test
+    fun englishModeTypesLettersAndDigitsAsLatinTextWithoutComposing() {
+        session.english = true
+        type("Starbucks")
+        session.typeDigit(4)
+        session.space()
+        type("ni")
+
+        assertEquals("Starbucks4 ni", editor.text)
+        assertEquals("", editor.composing)
+        assertEquals("", session.buffer)
+        assertFalse(session.hasCandidates)
+    }
+
+    @Test
+    fun turningEnglishModeOnCommitsTheHighlightedCandidateAndKeepsTheRest() {
+        type("nihao")
+        session.english = true
+
+        assertFalse(session.isComposing)
+        assertTrue(editor.text.startsWith("你"))
+        assertEquals("", editor.composing)
+    }
+
+    @Test
+    fun turningEnglishModeOffComposesPinyinAgain() {
+        session.english = true
+        session.english = false
+        type("ni")
+
+        assertEquals("ni", session.buffer)
+        assertTrue(session.hasCandidates)
+    }
+
     // --- direct input (password, email and number fields) ------------------------
 
     @Test

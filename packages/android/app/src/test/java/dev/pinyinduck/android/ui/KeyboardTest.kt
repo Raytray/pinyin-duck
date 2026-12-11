@@ -95,7 +95,7 @@ class KeyboardTest {
 
         compose.onNodeWithText("⌫").assertIsDisplayed()
         compose.onNodeWithText("↵").assertIsDisplayed()
-        compose.onNodeWithText("space").assertIsDisplayed()
+        compose.onNodeWithText("中文").assertIsDisplayed()
         compose.onNodeWithText("?123").assertIsDisplayed()
     }
 

@@ -146,6 +146,16 @@ class KeysTest {
     }
 
     @Test
+    fun englishModeHasAsciiMarksAndNamesTheModeOnTheSpaceBar() {
+        val english = keyRows(KeyLayout.LETTERS, shift = false, english = true).flatten()
+        val chinese = keyRows(KeyLayout.LETTERS, shift = false).flatten()
+
+        assertEquals(listOf(",", "."), english.map { it.action }.filterIsInstance<KeyAction.Symbol>().map { it.value })
+        assertEquals(ENGLISH_SPACE_LABEL, english.first { it.action is KeyAction.Space }.label)
+        assertEquals(CHINESE_SPACE_LABEL, chinese.first { it.action is KeyAction.Space }.label)
+    }
+
+    @Test
     fun aDirectFieldKeepsAsciiCommaAndFullStopOnTheLetterPage() {
         val symbols = keyRows(KeyLayout.LETTERS, shift = false, direct = true).flatten().map { it.action }
         val values = symbols.filterIsInstance<KeyAction.Symbol>().map { it.value }

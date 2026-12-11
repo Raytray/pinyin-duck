@@ -373,6 +373,38 @@ class PinyinDuckImeServiceTest {
     }
 
     @Test
+    fun theEnglishToggleTypesLettersAsTextAndLeavesHardwareKeysToTheApp() {
+        awaitDictionary()
+        val keys = service.callbacks()
+
+        keys.onKey(KeyAction.ToggleEnglish)
+        keys.onKey(KeyAction.Letter('N'))
+        keys.onKey(KeyAction.Letter('i'))
+
+        assertTrue(service.uiState.english)
+        assertEquals("", service.uiState.buffer)
+        assertFalse(service.onKeyDown(KeyEvent.KEYCODE_N, unowned(KeyEvent.KEYCODE_N, 'n')))
+
+        keys.onKey(KeyAction.ToggleEnglish)
+
+        assertFalse(service.uiState.english)
+        keys.onKey(KeyAction.Letter('n'))
+        assertEquals("n", service.uiState.buffer)
+    }
+
+    @Test
+    fun englishModeSurvivesARestartOfTheSameFieldButNotANewField() {
+        awaitDictionary()
+        service.callbacks().onKey(KeyAction.ToggleEnglish)
+
+        service.onStartInput(EditorInfo(), restarting = true)
+        assertTrue(service.uiState.english)
+
+        service.onStartInput(EditorInfo(), restarting = false)
+        assertFalse(service.uiState.english)
+    }
+
+    @Test
     fun theClearButtonEmptiesTheComposition() {
         awaitDictionary()
         type("n")

@@ -616,7 +616,7 @@ private fun KeyboardGrid(
     state: KeyboardUiState,
     callbacks: KeyboardCallbacks,
 ) {
-    val rows = keyRows(state.layout, state.shift, state.direct)
+    val rows = keyRows(state.layout, state.shift, state.direct, state.english)
     Column(
         modifier =
             Modifier
@@ -646,6 +646,14 @@ private fun KeyboardGrid(
                             } else {
                                 null
                             },
+                        // Long-press on space switches 中文 / English (#101); not in a direct field,
+                        // which is Latin already and whose space bar says "space".
+                        onLongPress =
+                            if (key.action is KeyAction.Space && !state.direct) {
+                                { callbacks.onKey(KeyAction.ToggleEnglish) }
+                            } else {
+                                null
+                            },
                     )
                 }
             }
@@ -658,6 +666,7 @@ private fun RowScope.KeyboardKey(
     key: KeySpec,
     onPress: () -> Unit,
     onRepeat: (() -> Unit)?,
+    onLongPress: (() -> Unit)? = null,
 ) {
     var pressed by remember { mutableStateOf(false) }
     // Tracks whether the current gesture became a long press, so the release does not
@@ -705,6 +714,21 @@ private fun RowScope.KeyboardKey(
                             },
                         )
                     }
+                } else if (onLongPress != null) {
+                    Modifier
+                        .semantics {
+                            customActions =
+                                listOf(
+                                    CustomAccessibilityAction("Switch between Chinese and English") {
+                                        onLongPress()
+                                        true
+                                    },
+                                )
+                        }.combinedClickable(
+                            onLongClickLabel = "Switch between Chinese and English",
+                            onLongClick = onLongPress,
+                            onClick = onPress,
+                        )
                 } else {
                     Modifier.clickable {
                         onPress()
@@ -719,7 +743,7 @@ private fun RowScope.KeyboardKey(
             fontSize =
                 when {
                     key.label.length > 3 -> 12.sp
-                    key.label == "space" -> 12.sp
+                    key.label == "space" || key.label == ENGLISH_SPACE_LABEL -> 12.sp
                     // Two full-width glyphs (？！ …… ——) would fill a whole key at 18sp.
                     key.label.length == 2 -> 14.sp
                     else -> 18.sp

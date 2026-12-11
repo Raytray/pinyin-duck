@@ -82,6 +82,26 @@ class PinyinDuckSession(
         }
 
     /**
+     * Whether the learner has switched to English mode (#101): letters and digits are typed as
+     * Latin text, case included, with no composition or candidates, so "Starbucks" goes in as
+     * typed instead of being read as pinyin. Space then only inserts a space.
+     *
+     * Unlike [direct], which the field imposes, this is the learner's choice, and it is
+     * ignored in a direct field (already Latin). Turning it on finishes any composition the way
+     * punctuation does, so the pinyin typed so far is not lost.
+     */
+    var english: Boolean = false
+        set(value) {
+            if (field == value) return
+            if (value) finishComposition()
+            field = value
+            notifyChanged()
+        }
+
+    /** Whether letters and digits go to the editor as typed, from the field or the learner. */
+    private val typesLatin: Boolean get() = direct || english
+
+    /**
      * The Fixed words the learner has chosen in the Sentence candidate being composed (#37),
      * passed with every search, since the engine keeps no state. They last while the learner
      * types on ([carryFixedWords] drops one a Backspace reaches into), and go on every commit,
@@ -175,7 +195,7 @@ class PinyinDuckSession(
      * the exception, since there the letter goes to the app as typed.
      */
     fun typeLetter(typed: Char) {
-        if (direct) {
+        if (typesLatin) {
             sink.commitText(typed.toString())
             return
         }
@@ -202,7 +222,7 @@ class PinyinDuckSession(
      * number row is free to carry tone numbers instead.
      */
     fun typeDigit(digit: Int) {
-        if (direct) {
+        if (typesLatin) {
             sink.commitText(digit.toString())
             return
         }
@@ -341,11 +361,15 @@ class PinyinDuckSession(
      * clear key, which abandons the composition, and Enter.
      */
     fun typePunctuation(mark: String) {
-        if (isComposing) {
-            if (selectedIndex in candidates.indices) commitCandidate(selectedIndex)
-            if (isComposing) keepBufferAsText()
-        }
+        finishComposition()
         sink.commitText(mark)
+    }
+
+    /** Commits the highlighted candidate, then any pinyin it left as text; a no-op when idle. */
+    private fun finishComposition() {
+        if (!isComposing) return
+        if (selectedIndex in candidates.indices) commitCandidate(selectedIndex)
+        if (isComposing) keepBufferAsText()
     }
 
     private fun commitCandidate(index: Int) {

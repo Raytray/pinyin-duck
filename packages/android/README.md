@@ -79,6 +79,7 @@ The app also installs a **PinyinDuck settings** launcher icon. It has a shortcut
 - `↵` sends the field's action (Search, Send, Done) or a newline. It doesn't commit a candidate.
 - The 简/繁 button switches between Simplified and Traditional without losing the composition. ▴ expands the candidate strip into a full list.
 - `，` and `。` are on the letter page, and `？！` opens the Chinese punctuation page (`？！、：；“”‘’《》（）【】「」……——·`). Punctuation while composing commits the highlighted candidate first, as `Space` does, so `nihao` then `。` types 你好。 Pinyin the candidate didn't cover is kept as text before the mark. To abandon the pinyin instead, use ✕ or `↵`.
+- Long-press the space bar to switch between Chinese and English mode. The space bar names the mode (`中文` or `English`). In English mode letters and digits are typed as plain Latin text, case included, with no composition or candidates, and the letter page has ASCII `,` `.`; `Space` only inserts a space. Switching to English mode first commits the highlighted candidate, as punctuation does. Each new field starts in Chinese mode, and fields that are always Latin (password, email, URL) ignore the toggle.
 - `?123` and `?#+=` switch to the number and symbol pages, which keep the ASCII punctuation (`, . ? ! ' "` and the rest). Those marks also commit the highlighted candidate first.
 
 The keyboard skips pinyin in fields where it would get in the way. Password, email and URL fields get letters typed directly, with no composition or candidates. Number, phone and date fields open on the number page.

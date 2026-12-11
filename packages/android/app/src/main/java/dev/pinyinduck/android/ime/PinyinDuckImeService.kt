@@ -408,6 +408,9 @@ class PinyinDuckImeService :
         // A new field means a new composition. This only clears our own state; anything
         // already committed stays in the editor.
         session?.reset()
+        // English mode is per field: a restart of the same field (rotation, app switch) keeps it,
+        // so only a new field starts in Chinese again (#101).
+        if (!restarting) session?.english = false
         // The field's type decides whether keys compose at all and which page opens: a
         // password must never pass through composition, and a phone field wants digits.
         fieldPolicy = FieldPolicy.forInputType(info?.inputType ?: 0)
@@ -419,6 +422,7 @@ class PinyinDuckImeService :
                 expanded = false,
                 layout = fieldPolicy.layout,
                 direct = fieldPolicy.direct,
+                english = session?.english ?: false,
                 detail = null,
                 wordMenu = null,
             )
@@ -479,7 +483,7 @@ class PinyinDuckImeService :
         // In a password, email or number field the keyboard has nothing to compose, so a
         // physical key goes to the app untouched, with its own case, repeat and modifiers.
         // Routing it through the session instead would lowercase a shifted letter.
-        if (fieldPolicy.direct) return super.onKeyDown(keyCode, event)
+        if (fieldPolicy.direct || session.english) return super.onKeyDown(keyCode, event)
 
         val outcome =
             KeyRouting.route(
@@ -642,6 +646,10 @@ class PinyinDuckImeService :
             KeyAction.Shift -> uiState = uiState.copy(shift = !uiState.shift)
             is KeyAction.SwitchTo -> uiState = uiState.copy(layout = action.layout, shift = false)
             KeyAction.ToggleScript -> session.toggleScript()
+            KeyAction.ToggleEnglish -> {
+                if (!fieldPolicy.direct) session.english = !session.english
+                uiState = uiState.copy(shift = false)
+            }
             KeyAction.ToggleExpanded -> toggleExpanded()
             KeyAction.Clear -> session.cancelComposition()
         }
@@ -666,6 +674,7 @@ class PinyinDuckImeService :
                 total = session.total,
                 selectedIndex = session.selectedIndex,
                 script = session.script,
+                english = session.english,
                 fixedWords = session.fixedWords,
                 detail = if (compositionChanged) null else previous.detail,
                 wordMenu = if (compositionChanged) null else previous.wordMenu,
