@@ -139,4 +139,31 @@ object KeyRouting {
 
     /** The editor action to perform, or null when the field declares none. */
     fun editorAction(imeOptions: Int?): Int? = imeOptions?.let { it and EditorInfo.IME_MASK_ACTION }.takeIf { usesEditorAction(imeOptions) }
+
+    /** The label of an Enter key that does nothing special: a plain line break. */
+    const val PLAIN_ENTER_LABEL = "↵"
+
+    /**
+     * What the Enter key says, so the learner can tell what it will do.
+     *
+     * A field's own [actionLabel] wins when the key performs the field's action; otherwise the
+     * standard action's name. A field with no action, or one flagged `IME_FLAG_NO_ENTER_ACTION`
+     * (where Enter types a newline, see [usesEditorAction]), keeps the plain ↵.
+     */
+    fun enterLabel(
+        imeOptions: Int?,
+        actionLabel: CharSequence? = null,
+    ): String {
+        if (!usesEditorAction(imeOptions)) return PLAIN_ENTER_LABEL
+        actionLabel?.toString()?.takeIf { it.isNotBlank() }?.let { return it }
+        return when (editorAction(imeOptions)) {
+            EditorInfo.IME_ACTION_SEARCH -> "Search"
+            EditorInfo.IME_ACTION_SEND -> "Send"
+            EditorInfo.IME_ACTION_GO -> "Go"
+            EditorInfo.IME_ACTION_NEXT -> "Next"
+            EditorInfo.IME_ACTION_DONE -> "Done"
+            EditorInfo.IME_ACTION_PREVIOUS -> "Prev"
+            else -> PLAIN_ENTER_LABEL
+        }
+    }
 }

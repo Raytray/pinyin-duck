@@ -233,4 +233,41 @@ class KeyRoutingTest {
         /** A key code that is not one the keyboard handles. */
         const val KEYCODE_UNKNOWN = KeyEvent.KEYCODE_BUTTON_A
     }
+
+    // --- Enter key label ---------------------------------------------------------
+
+    @Test
+    fun enterIsLabelledWithTheFieldAction() {
+        val labels =
+            mapOf(
+                EditorInfo.IME_ACTION_SEARCH to "Search",
+                EditorInfo.IME_ACTION_SEND to "Send",
+                EditorInfo.IME_ACTION_GO to "Go",
+                EditorInfo.IME_ACTION_NEXT to "Next",
+                EditorInfo.IME_ACTION_DONE to "Done",
+                EditorInfo.IME_ACTION_PREVIOUS to "Prev",
+            )
+        for ((action, label) in labels) {
+            assertEquals(label, KeyRouting.enterLabel(action or EditorInfo.IME_FLAG_NO_FULLSCREEN))
+        }
+    }
+
+    @Test
+    fun enterUsesTheFieldsOwnActionLabel() {
+        assertEquals("Reply", KeyRouting.enterLabel(EditorInfo.IME_ACTION_SEND, "Reply"))
+    }
+
+    @Test
+    fun enterStaysPlainWithoutAnAction() {
+        assertEquals("↵", KeyRouting.enterLabel(null))
+        assertEquals("↵", KeyRouting.enterLabel(EditorInfo.IME_ACTION_NONE))
+        assertEquals("↵", KeyRouting.enterLabel(EditorInfo.IME_ACTION_UNSPECIFIED, "Reply"))
+    }
+
+    @Test
+    fun enterStaysPlainWhereItTypesANewline() {
+        val multiline = EditorInfo.IME_ACTION_NEXT or EditorInfo.IME_FLAG_NO_ENTER_ACTION
+        assertEquals("↵", KeyRouting.enterLabel(multiline))
+        assertEquals("↵", KeyRouting.enterLabel(multiline, "Reply"))
+    }
 }

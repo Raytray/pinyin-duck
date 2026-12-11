@@ -100,6 +100,17 @@ class KeyboardTest {
     }
 
     @Test
+    fun enterShowsTheFieldAction() {
+        val recorder = Recorder()
+        show(recorder, imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH)
+
+        compose.onAllNodesWithText("↵").assertCountEquals(0)
+        compose.onNodeWithText("Search").performClick()
+
+        assertEquals(KeyAction.Enter, recorder.keys.last())
+    }
+
+    @Test
     fun theLayerSwitchesToDigits() {
         show(Recorder(), layout = KeyLayout.NUMBERS)
 
@@ -413,6 +424,7 @@ class KeyboardTest {
         loading: Boolean = false,
         error: String? = null,
         entries: Int = 0,
+        imeOptions: Int = 0,
     ) {
         compose.setContent {
             PinyinDuckTheme {
@@ -430,6 +442,7 @@ class KeyboardTest {
                             shift = shift,
                             layout = layout,
                             expanded = expanded,
+                            imeOptions = imeOptions,
                         ),
                     callbacks = recorder.callbacks(),
                 )

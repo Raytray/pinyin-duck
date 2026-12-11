@@ -616,7 +616,7 @@ private fun KeyboardGrid(
     state: KeyboardUiState,
     callbacks: KeyboardCallbacks,
 ) {
-    val rows = keyRows(state.layout, state.shift, state.direct, state.english)
+    val rows = keyRows(state.layout, state.shift, state.direct, state.english, state.enterLabel)
     Column(
         modifier =
             Modifier
@@ -751,6 +751,8 @@ private fun RowScope.KeyboardKey(
             fontWeight = if (key.style == KeyStyle.ACCENT) FontWeight.Bold else FontWeight.Normal,
             textAlign = TextAlign.Center,
             maxLines = 1,
+            // A field can supply any action label, so a long one is cut rather than spilling.
+            overflow = TextOverflow.Ellipsis,
         )
     }
 

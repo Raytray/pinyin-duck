@@ -517,6 +517,27 @@ class PinyinDuckImeServiceTest {
         assertEquals(KeyLayout.LETTERS, service.uiState.layout)
     }
 
+    @Test
+    fun enterIsLabelledFromTheFieldsAction() {
+        service.onStartInput(EditorInfo().also { it.imeOptions = EditorInfo.IME_ACTION_SEARCH }, restarting = false)
+        assertEquals("Search", service.uiState.enterLabel)
+
+        service.onStartInput(
+            EditorInfo().also {
+                it.imeOptions = EditorInfo.IME_ACTION_SEND
+                it.actionLabel = "Reply"
+            },
+            restarting = false,
+        )
+        assertEquals("Reply", service.uiState.enterLabel)
+
+        service.onStartInput(
+            EditorInfo().also { it.imeOptions = EditorInfo.IME_ACTION_NEXT or EditorInfo.IME_FLAG_NO_ENTER_ACTION },
+            restarting = false,
+        )
+        assertEquals("↵", service.uiState.enterLabel)
+    }
+
     // --- field types -------------------------------------------------------------
 
     /** Starts a field declaring [inputType], the way the platform does on focus. */

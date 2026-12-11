@@ -1,5 +1,7 @@
 package dev.pinyinduck.android.ui
 
+import dev.pinyinduck.android.ime.KeyRouting
+
 /** The keyboard layers: letters, numbers (?123), ASCII symbols (?#+=) and Chinese punctuation. */
 enum class KeyLayout { LETTERS, NUMBERS, SYMBOLS, PUNCTUATION }
 
@@ -104,13 +106,17 @@ private fun bottomRow(
     period: String,
     extra: KeySpec? = null,
     spaceLabel: String = "space",
-): List<KeySpec> =
-    listOf(switch) +
+    enterLabel: String = KeyRouting.PLAIN_ENTER_LABEL,
+): List<KeySpec> {
+    // A word on the Enter key needs more room than ↵, taken from the space bar.
+    val enterWidth = if (enterLabel == KeyRouting.PLAIN_ENTER_LABEL) 1f else 1.5f
+    return listOf(switch) +
         marksOf(comma) +
-        KeySpec(KeyAction.Space, spaceLabel, KeyStyle.NORMAL, if (extra == null) 4f else 3f) +
+        KeySpec(KeyAction.Space, spaceLabel, KeyStyle.NORMAL, (if (extra == null) 4f else 3f) + 1f - enterWidth) +
         marksOf(period) +
         listOfNotNull(extra) +
-        KeySpec(KeyAction.Enter, "↵", KeyStyle.ACCENT)
+        KeySpec(KeyAction.Enter, enterLabel, KeyStyle.ACCENT, enterWidth)
+}
 
 private fun digitsOf(row: String): List<KeySpec> = row.map { char -> KeySpec(KeyAction.Digit(char - '0'), char.toString()) }
 
@@ -125,6 +131,7 @@ fun keyRows(
     shift: Boolean,
     direct: Boolean = false,
     english: Boolean = false,
+    enterLabel: String = KeyRouting.PLAIN_ENTER_LABEL,
 ): List<List<KeySpec>> =
     when (layout) {
         KeyLayout.LETTERS ->
@@ -138,9 +145,9 @@ fun keyRows(
                 // here, with the rest one page away on ？！ (ASCII is on ?123 and ?#+=).
                 // English mode (#101) is ASCII too, and the space bar names the mode.
                 if (direct) {
-                    bottomRow(switchTo(KeyLayout.NUMBERS, "?123"), ",", ".")
+                    bottomRow(switchTo(KeyLayout.NUMBERS, "?123"), ",", ".", enterLabel = enterLabel)
                 } else if (english) {
-                    bottomRow(switchTo(KeyLayout.NUMBERS, "?123"), ",", ".", spaceLabel = ENGLISH_SPACE_LABEL)
+                    bottomRow(switchTo(KeyLayout.NUMBERS, "?123"), ",", ".", spaceLabel = ENGLISH_SPACE_LABEL, enterLabel = enterLabel)
                 } else {
                     bottomRow(
                         switchTo(KeyLayout.NUMBERS, "?123"),
@@ -148,6 +155,7 @@ fun keyRows(
                         "。",
                         switchTo(KeyLayout.PUNCTUATION, "？！"),
                         CHINESE_SPACE_LABEL,
+                        enterLabel,
                     )
                 },
             )
@@ -157,7 +165,7 @@ fun keyRows(
                 digitsOf("1234567890"),
                 symbolsOf("@#\$%&*-+()"),
                 listOf(switchTo(KeyLayout.LETTERS, "ABC", 1.5f)) + marksOf("!", "?", "'", "\"") + backspaceKey,
-                bottomRow(switchTo(KeyLayout.SYMBOLS, "?#+="), ",", "."),
+                bottomRow(switchTo(KeyLayout.SYMBOLS, "?#+="), ",", ".", enterLabel = enterLabel),
             )
 
         KeyLayout.SYMBOLS ->
@@ -165,7 +173,7 @@ fun keyRows(
                 symbolsOf("~`|\\^;:"),
                 symbolsOf("_+=<>€£¥·"),
                 listOf(switchTo(KeyLayout.NUMBERS, "123", 1.5f)) + marksOf("(", ")", "[", "]") + backspaceKey,
-                bottomRow(switchTo(KeyLayout.LETTERS, "ABC"), ",", "."),
+                bottomRow(switchTo(KeyLayout.LETTERS, "ABC"), ",", ".", enterLabel = enterLabel),
             )
 
         KeyLayout.PUNCTUATION ->
@@ -173,6 +181,6 @@ fun keyRows(
                 symbolsOf("？！、：；“”‘’·"),
                 marksOf("《", "》", "（", "）", "【", "】", "……", "——"),
                 listOf(switchTo(KeyLayout.LETTERS, "ABC", 1.5f)) + marksOf("「", "」") + backspaceKey,
-                bottomRow(switchTo(KeyLayout.NUMBERS, "?123"), "，", "。"),
+                bottomRow(switchTo(KeyLayout.NUMBERS, "?123"), "，", "。", enterLabel = enterLabel),
             )
     }

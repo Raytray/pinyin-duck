@@ -30,6 +30,10 @@ data class KeyboardUiState(
     val layout: KeyLayout = KeyLayout.LETTERS,
     /** The field takes text as typed (email, URL, password), so the letter page keeps ASCII `,` `.`. */
     val direct: Boolean = false,
+    /** The field's `imeOptions`, which decide what Enter does and so what it says (#96). */
+    val imeOptions: Int = 0,
+    /** The field's own label for its action, or null when it gives none. */
+    val actionLabel: String? = null,
     /** English mode (#101): letters are typed as Latin text, and the letter page has ASCII marks. */
     val english: Boolean = false,
     /** Whether the full candidate list is showing instead of the strip. */
@@ -41,6 +45,9 @@ data class KeyboardUiState(
     /** The Fixed words in the composition, which the card marks (#37). */
     val fixedWords: List<FixedWord> = emptyList(),
 ) {
+    /** What the Enter key says, from the field's action. */
+    val enterLabel: String get() = KeyRouting.enterLabel(imeOptions, actionLabel)
+
     /** Whether the Candidate detail bubble is open. */
     val detailOpen: Boolean get() = detail != null
 

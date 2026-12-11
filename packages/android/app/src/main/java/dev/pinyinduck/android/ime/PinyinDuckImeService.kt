@@ -422,6 +422,8 @@ class PinyinDuckImeService :
                 expanded = false,
                 layout = fieldPolicy.layout,
                 direct = fieldPolicy.direct,
+                imeOptions = info?.imeOptions ?: 0,
+                actionLabel = info?.actionLabel?.toString(),
                 english = session?.english ?: false,
                 detail = null,
                 wordMenu = null,
