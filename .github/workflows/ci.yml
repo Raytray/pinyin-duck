@@ -7,6 +7,10 @@ on:
   # Manual trigger. Path filtering is bypassed in favour of the full suite so a
   # green run always means "every package checked", not "the files I touched checked".
   workflow_dispatch:
+  # Nightly full run on the default branch. It is what exercises the emulator test on a
+  # quiet week, since android-device otherwise runs only when packages/android changes.
+  schedule:
+    - cron: '0 3 * * *'
 
 # Read-only by default. A job that needs more asks for it in its own `permissions:` block,
 # which replaces this one for that job (see `changes`).
@@ -14,22 +18,24 @@ permissions:
   contents: read
 
 concurrency:
-  # Manual dispatches get their own group. Dispatching on a branch that also has
-  # push activity would otherwise share a group with it, and cancel-in-progress
-  # would let the two runs cancel each other mid-suite.
-  group: ${{ github.workflow }}-${{ github.event_name == 'workflow_dispatch' && 'dispatch' || github.ref }}
-  cancel-in-progress: true
+  # A new push to a pull request supersedes the run before it. Every other run (a push to
+  # main, a dispatch, the nightly) gets a group of its own, so none is cancelled by a later
+  # one and none is dropped from the queue as a stale pending run: a main run, including
+  # its device test, always completes.
+  group: ${{ github.workflow }}-${{ github.event_name == 'pull_request' && github.ref || github.run_id }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 jobs:
   # ─── Detect which packages changed ────────────────────────────────────────
   changes:
     runs-on: ubuntu-latest
+    timeout-minutes: 10
     permissions:
       contents: read
       pull-requests: read
     outputs:
-      # True when the run was triggered manually; downstream jobs OR this into their
-      # own gates so a dispatch runs every package regardless of the diff.
+      # True when the run was triggered manually or by the nightly schedule; downstream jobs
+      # OR this into their own gates so those runs cover every package regardless of the diff.
       full: ${{ steps.manual.outputs.full }}
       core: ${{ steps.filter.outputs.core }}
       web: ${{ steps.filter.outputs.web }}
@@ -41,13 +47,13 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Detect manual dispatch
+      - name: Detect a full run (manual dispatch or nightly schedule)
         id: manual
-        run: echo "full=${{ github.event_name == 'workflow_dispatch' }}" >> "$GITHUB_OUTPUT"
+        run: echo "full=${{ github.event_name == 'workflow_dispatch' || github.event_name == 'schedule' }}" >> "$GITHUB_OUTPUT"
 
       - uses: dorny/paths-filter@ceb8a2b8f2d89434be7ff52d3de7ec3738c5cc9d # v4.0.3
         id: filter
-        if: ${{ github.event_name != 'workflow_dispatch' }}
+        if: ${{ steps.manual.outputs.full != 'true' }}
         with:
           filters: |
             core:
@@ -71,8 +77,8 @@ jobs:
 
       # Turns the filter outputs into the package-checks matrix, so a change to one package
       # runs only that package's entry. A core or root change runs everything: every package
-      # builds on core, and root holds the lockfile and shared config. A manual dispatch skips
-      # the filter, so FULL stands in for it.
+      # builds on core, and root holds the lockfile and shared config. A manual dispatch or the
+      # nightly run skips the filter, so FULL stands in for it.
       - name: Pick the package-checks matrix
         id: matrix
         env:
@@ -98,6 +104,7 @@ jobs:
   # ─── Root-level checks (lint + typecheck) ─────────────────────────────────
   root-checks:
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@v7
 
@@ -115,11 +122,73 @@ jobs:
       - name: Typecheck (all workspaces)
         run: npm run typecheck
 
+  # ─── Dictionary and bigram assets, built once ─────────────────────────────
+  # The core and android checks and the device test all need the dictionary, its detail
+  # file and the bigram table. Counting the bigrams takes a minute or two, so build them
+  # here once and hand the files to those jobs instead of each rebuilding them. Web, rime
+  # and e2e still build their own: they do not read the bigram table, or build it for
+  # themselves in one job already.
+  build-assets:
+    needs: changes
+    if: ${{ contains(fromJSON(needs.changes.outputs.packages), 'core') || contains(fromJSON(needs.changes.outputs.packages), 'android') }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      # The downloaded sources are pinned by URL and SHA-256 in sources.ts and re-verified
+      # on every read, so a cache keyed on that file can never serve the wrong version; it
+      # only spares a download. The 173MB OpenSubtitles corpus (read only by the bigram
+      # build) has its own key.
+      - name: Cache dictionary sources
+        uses: actions/cache@v6
+        with:
+          path: |
+            packages/core/.cache
+            !packages/core/.cache/opensubtitles-*
+          key: dictionary-sources-${{ hashFiles('packages/core/scripts/sources.ts') }}
+
+      - name: Cache the OpenSubtitles corpus
+        uses: actions/cache@v6
+        with:
+          path: packages/core/.cache/opensubtitles-zh_cn.txt.gz
+          key: opensubtitles-${{ hashFiles('packages/core/scripts/sources.ts') }}
+
+      - name: Build dictionary assets and the bigram table
+        run: |
+          npm run build:dict
+          npm run build:bigrams
+
+      # Both directories are under packages/web, so the artifact unpacks with
+      # `path: packages/web`: dictionary.btree, detail.bin and bigrams.bin in public/, and
+      # their gzip copies in src/generated/. See the notes at the Playwright upload below
+      # for why this is not actions/upload-artifact.
+      - name: Upload the assets
+        uses: christopherhx/gitea-upload-artifact@81f940d004763f986ba3582c007fd842dd5cb0d7 # v4
+        with:
+          name: dictionary-assets
+          path: |
+            packages/web/public
+            packages/web/src/generated
+          retention-days: ${{ github.server_url == 'https://github.com' && 1 || 0 }}
+          if-no-files-found: error
+
   # ─── Per-package checks (parallel matrix) ─────────────────────────────────
   package-checks:
-    needs: changes
-    if: ${{ needs.changes.outputs.packages != '[]' }}
+    needs: [changes, build-assets]
+    # build-assets is skipped when neither core nor android runs, which would skip this job
+    # with it, so ask for "not failed" explicitly rather than relying on the default.
+    if: ${{ !cancelled() && needs.changes.result == 'success' && needs.changes.outputs.packages != '[]' && needs.build-assets.result != 'failure' }}
     runs-on: ubuntu-latest
+    timeout-minutes: 30
     strategy:
       fail-fast: false
       matrix:
@@ -141,10 +210,10 @@ jobs:
       # The downloaded dictionary sources are pinned by URL and SHA-256 in sources.ts
       # and re-verified on every read, so a cache keyed on that file can never serve the
       # wrong version; it only spares a download per job. CC-CEDICT is committed.
-      # The OpenSubtitles corpus has its own cache below, so a job that never reads it does
-      # not save 173MB here, and the one that does read it is not stopped from saving it by
-      # whichever job saved this key first.
+      # Only the entries that build the dictionary themselves (web, rime) need it; core and
+      # android download the built assets instead.
       - name: Cache dictionary sources
+        if: ${{ matrix.package != 'core' && matrix.package != 'android' }}
         uses: actions/cache@v6
         with:
           path: |
@@ -152,28 +221,24 @@ jobs:
             !packages/core/.cache/opensubtitles-*
           key: dictionary-sources-${{ hashFiles('packages/core/scripts/sources.ts') }}
 
-      - name: Cache the OpenSubtitles corpus
+      # ── Generated assets (needed by tests) ──
+      # Core and Android read the dictionary and the optional bigram table for Sentence
+      # candidates (Android copies both into the APK), and take them from build-assets,
+      # which built them once. Web and rime build the dictionary themselves, and rime
+      # emits both platforms' dictionaries from the B-tree.
+      - name: Download the dictionary assets
         if: ${{ matrix.package == 'core' || matrix.package == 'android' }}
-        uses: actions/cache@v6
+        uses: christopherhx/gitea-download-artifact@75635f32b4c1c41c4b3d64e8f85210112ed4c9c7 # v4
         with:
-          path: packages/core/.cache/opensubtitles-zh_cn.txt.gz
-          key: opensubtitles-${{ hashFiles('packages/core/scripts/sources.ts') }}
+          name: dictionary-assets
+          path: packages/web
 
-      # ── Build generated assets (needed by tests) ──
-      # rime emits both platforms' dictionaries from the B-tree; Android also needs the
-      # dictionary.btree for its asset sync.
       - name: Build dictionary assets
-        run: |
-          npm run build:dict
-          npm run build:rime
+        if: ${{ matrix.package != 'core' && matrix.package != 'android' }}
+        run: npm run build:dict
 
-      # The optional bigram table for Sentence candidates. It is counted from a 173MB
-      # OpenSubtitles download (pinned in sources.ts and cached above) and
-      # takes a minute or two, so only the packages that read it build it: core, and Android,
-      # which copies it into the APK beside the dictionary.
-      - name: Build bigram table
-        if: ${{ matrix.package == 'core' || matrix.package == 'android' }}
-        run: npm run build:bigrams
+      - name: Build the Rime files
+        run: npm run build:rime
 
       # ── Toolchains the package's ci script needs ──
       # Only Android and Rime need anything beyond Node. These steps install tools and
@@ -185,6 +250,21 @@ jobs:
           distribution: temurin
           java-version: '17'
           cache: gradle
+
+      # Gradle's downloaded dependencies, on their own entry. setup-java's `cache: gradle` key
+      # is an exact match on the build files, so a dependency bump misses it and every
+      # artifact is fetched from Maven Central again, which rate-limits (HTTP 429) the runner.
+      # The restore key falls back to the newest entry of any earlier dependency set, so a
+      # bump only fetches what changed, and a successful run saves the new set. The unit-test
+      # job and the device job resolve different dependencies, so each has its own key prefix:
+      # one saving first would otherwise hide the other's missing artifacts behind an exact hit.
+      - name: Cache Gradle dependencies
+        if: ${{ matrix.package == 'android' }}
+        uses: actions/cache@v6
+        with:
+          path: ~/.gradle/caches/modules-2
+          key: gradle-modules-unit-${{ hashFiles('packages/android/**/*.gradle.kts', 'packages/android/gradle/libs.versions.toml') }}
+          restore-keys: gradle-modules-unit-
 
       - name: Setup Android SDK
         if: ${{ matrix.package == 'android' }}
@@ -231,6 +311,7 @@ jobs:
   # against a scratch Rime folder and check what it wrote. No Weasel or Squirrel deploy: this
   # is about the files, which is where a path, quoting or BSD-vs-GNU slip would break.
   rime-files:
+    timeout-minutes: 15
     needs: changes
     # Same decision as the rime matrix entry, so the installers run whenever the files do.
     if: ${{ contains(fromJSON(needs.changes.outputs.packages), 'rime') }}
@@ -271,6 +352,7 @@ jobs:
           if-no-files-found: error
 
   installers:
+    timeout-minutes: 20
     needs: rime-files
     # Needs the Rime files artifact and Windows/macOS runners: GitHub only.
     if: github.server_url == 'https://github.com'
@@ -311,6 +393,7 @@ jobs:
 
   # ─── E2E tests (if web, core or root files changed) ──────────────────────────────
   e2e:
+    timeout-minutes: 20
     needs: changes
     if: ${{ needs.changes.outputs.full == 'true' || needs.changes.outputs.web == 'true' || needs.changes.outputs.core == 'true' || needs.changes.outputs.root == 'true' }}
     runs-on: ubuntu-latest
@@ -375,14 +458,17 @@ jobs:
 
   # ─── Android end-to-end test on an emulator ──────────────────────────────
   # Types a Sentence candidate into Settings search with PinyinDuck, on a Gradle Managed
-  # Device (`npm run test:device`, the same command as locally). Report-only for now: it is
+  # Device (`npm run test:device`, the same command as locally). It runs when packages/android
+  # changes and on the nightly schedule and manual dispatches (`full`), not for a core-only
+  # or root-only change, which would take the single emulator slot for nothing. Report-only for now: it is
   # not in ci-passed's needs, so a red run shows but does not block the merge, and there are
   # no retries, because this period exists to measure how flaky it is. GitHub runs it on
   # ubuntu-latest; the homelab on its `kvm` runner, whose capacity of 1 serialises emulators.
   android-device:
-    needs: changes
-    # Same gate as the Android unit tests, so core, root and dispatch changes run it too.
-    if: ${{ contains(fromJSON(needs.changes.outputs.packages), 'android') }}
+    needs: [changes, build-assets]
+    # Unlike the Android unit tests, a core or root change does not run it: it is the one job
+    # on the homelab's single kvm slot. `full` covers the nightly run and manual dispatches.
+    if: ${{ !cancelled() && needs.build-assets.result == 'success' && (needs.changes.outputs.android == 'true' || needs.changes.outputs.full == 'true') }}
     runs-on: ${{ github.server_url == 'https://github.com' && 'ubuntu-latest' || 'kvm' }}
     timeout-minutes: 30
     steps:
@@ -396,26 +482,14 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Cache dictionary sources
-        uses: actions/cache@v6
-        with:
-          path: |
-            packages/core/.cache
-            !packages/core/.cache/opensubtitles-*
-          key: dictionary-sources-${{ hashFiles('packages/core/scripts/sources.ts') }}
-
-      - name: Cache the OpenSubtitles corpus
-        uses: actions/cache@v6
-        with:
-          path: packages/core/.cache/opensubtitles-zh_cn.txt.gz
-          key: opensubtitles-${{ hashFiles('packages/core/scripts/sources.ts') }}
-
       # The test checks for 我想喝咖啡, which only the bigram table ranks first. Without it the
-      # test stops early and says to build it.
-      - name: Build dictionary assets and the bigram table
-        run: |
-          npm run build:dict
-          npm run build:bigrams
+      # test stops early and says to build it. build-assets built both, so Gradle starts
+      # straight away.
+      - name: Download the dictionary assets
+        uses: christopherhx/gitea-download-artifact@75635f32b4c1c41c4b3d64e8f85210112ed4c9c7 # v4
+        with:
+          name: dictionary-assets
+          path: packages/web
 
       - name: Setup Java
         uses: actions/setup-java@v6
@@ -443,6 +517,24 @@ jobs:
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+
+      # Gradle's downloaded dependencies, on their own entry. setup-java's `cache: gradle` key
+      # is an exact match on the build files, so a dependency bump misses it and every
+      # artifact is fetched from Maven Central again, which rate-limits (HTTP 429) the runner.
+      # The restore key falls back to the newest entry of any earlier dependency set, so a
+      # bump only fetches what changed, and a successful run saves the new set.
+      - name: Cache Gradle dependencies
+        uses: actions/cache@v6
+        with:
+          path: ~/.gradle/caches/modules-2
+          key: gradle-modules-device-${{ hashFiles('packages/android/**/*.gradle.kts', 'packages/android/gradle/libs.versions.toml') }}
+          restore-keys: gradle-modules-device-
+
+      # The homelab job container gets /dev/kvm from the runner. Fail here with that said,
+      # rather than minutes into the emulator boot with an unhelpful message.
+      - name: Require KVM
+        if: github.server_url != 'https://github.com'
+        run: test -w /dev/kvm || { echo "::error::/dev/kvm is not usable"; exit 1; }
 
       - name: Setup Android SDK
         uses: android-actions/setup-android@be39fa834029ff78f1a44aa3bb0819b8fc2bd8fd # v4.0.4
@@ -474,7 +566,7 @@ jobs:
 
       # The managed device's AVD and its boot snapshot. A snapshot only goes stale when the
       # emulator, the image, AGP or the device definition changes, hence the week and the build
-      # file in the key. It is tied to the emulator build and the host CPU, so GitHub's and the
+      # file and version catalog (where AGP is pinned) in the key. It is tied to the emulator build and the host CPU, so GitHub's and the
       # homelab's never share a key.
       - name: Week for the snapshot cache key
         id: week
@@ -486,7 +578,7 @@ jobs:
           path: |
             ~/.android/avd/gradle-managed/*
             ~/.android/adb*
-          key: gmd-pixel6api36-${{ steps.week.outputs.week }}-${{ hashFiles('packages/android/app/build.gradle.kts') }}-${{ github.server_url }}
+          key: gmd-pixel6api36-${{ steps.week.outputs.week }}-${{ hashFiles('packages/android/app/build.gradle.kts', 'packages/android/gradle/libs.versions.toml') }}-${{ github.server_url }}
 
       - name: "[android] device test"
         run: npm run test:device -w @pinyinduck/android
@@ -539,8 +631,9 @@ jobs:
   # android-device is left out on purpose: it is report-only until its flakiness is known.
   ci-passed:
     if: ${{ always() }}
-    needs: [changes, root-checks, package-checks, rime-files, installers, e2e]
+    needs: [changes, root-checks, build-assets, package-checks, rime-files, installers, e2e]
     runs-on: ubuntu-latest
+    timeout-minutes: 5
     steps:
       - name: Check every job passed or was skipped
         env:

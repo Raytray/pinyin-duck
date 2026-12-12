@@ -34,6 +34,7 @@ jobs:
        github.event.workflow_run.event == 'push' &&
        github.event.workflow_run.head_repository.full_name == github.repository))
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     steps:
       # Build exactly the commit CI checked, not whatever main points at by now.
       - uses: actions/checkout@v7
@@ -88,6 +89,7 @@ jobs:
   deploy:
     needs: build
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     # Only the deploy job can publish to Pages.
     permissions:
       pages: write
