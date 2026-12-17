@@ -334,6 +334,13 @@ class PinyinDuckSession(
         notifyChanged()
     }
 
+    /** Moves the highlight to candidate [index] without committing it. Out of range is ignored. */
+    fun highlight(index: Int) {
+        if (index !in candidates.indices || index == selectedIndex) return
+        selectedIndex = index
+        notifyChanged()
+    }
+
     /** Moves the highlight by a whole page. */
     fun moveSelectionByPage(
         delta: Int,

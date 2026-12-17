@@ -41,6 +41,7 @@ class KeyboardTest {
     private class Recorder {
         val keys = mutableListOf<KeyAction>()
         val selected = mutableListOf<Int>()
+        val highlighted = mutableListOf<Int>()
         var scriptToggles = 0
         var expandedToggles = 0
         var clears = 0
@@ -49,10 +50,60 @@ class KeyboardTest {
             KeyboardCallbacks(
                 onKey = { keys.add(it) },
                 onSelectCandidate = { selected.add(it) },
+                onHighlight = { highlighted.add(it) },
                 onToggleScript = { scriptToggles++ },
                 onToggleExpanded = { expandedToggles++ },
                 onClear = { clears++ },
             )
+    }
+
+    // --- strip paging follows the highlight (#89) ---------------------------------
+
+    private val tenCandidates get() = (0 until 10).map { candidate("字$it", "zì") }
+
+    @Test
+    fun theStripShowsThePageHoldingTheHighlight() {
+        show(Recorder(), buffer = "zi", candidates = tenCandidates, selectedIndex = 5)
+
+        compose.onNodeWithText("字5").assertIsDisplayed()
+        compose.onAllNodesWithText("字0").assertCountEquals(0)
+    }
+
+    @Test
+    fun theStripFollowsTheHighlightWhenItMoves() {
+        var state by mutableStateOf(KeyboardUiState(buffer = "zi", candidates = tenCandidates, total = 10, selectedIndex = 0))
+        compose.setContent {
+            PinyinDuckTheme { PinyinDuckKeyboard(state = state, callbacks = Recorder().callbacks()) }
+        }
+        compose.onNodeWithText("字0").assertIsDisplayed()
+
+        state = state.copy(selectedIndex = 5)
+        compose.waitForIdle()
+
+        compose.onNodeWithText("字5").assertIsDisplayed()
+        compose.onAllNodesWithText("字0").assertCountEquals(0)
+    }
+
+    @Test
+    fun theNextPageArrowHighlightsThePagesFirstCandidate() {
+        val recorder = Recorder()
+        show(recorder, buffer = "zi", candidates = tenCandidates, selectedIndex = 0)
+
+        compose.onNodeWithText("›").performClick()
+
+        assertEquals(listOf(4), recorder.highlighted)
+        compose.onNodeWithText("字4").assertIsDisplayed()
+    }
+
+    @Test
+    fun thePreviousPageArrowHighlightsThePagesFirstCandidate() {
+        val recorder = Recorder()
+        show(recorder, buffer = "zi", candidates = tenCandidates, selectedIndex = 5)
+
+        compose.onNodeWithText("‹").performClick()
+
+        assertEquals(listOf(0), recorder.highlighted)
+        compose.onNodeWithText("字0").assertIsDisplayed()
     }
 
     // --- keys -------------------------------------------------------------------

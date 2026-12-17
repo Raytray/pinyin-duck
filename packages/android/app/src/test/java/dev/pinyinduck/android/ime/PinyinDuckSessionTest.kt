@@ -514,6 +514,19 @@ class PinyinDuckSessionTest {
     }
 
     @Test
+    fun highlightingMovesTheSelectionWithoutCommitting() {
+        type("ta")
+
+        session.highlight(5)
+        assertEquals(5, session.selectedIndex)
+        assertEquals("ta", session.buffer)
+
+        session.highlight(session.candidates.size)
+        session.highlight(-1)
+        assertEquals("out of range is ignored", 5, session.selectedIndex)
+    }
+
+    @Test
     fun pagingMovesTheSelectionByAWholePage() {
         type("ta")
         session.moveSelectionByPage(1, pageSize = 5)

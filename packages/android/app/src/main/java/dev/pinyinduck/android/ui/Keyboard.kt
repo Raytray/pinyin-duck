@@ -72,6 +72,11 @@ data class KeyboardCallbacks(
      */
     val onShowDetail: (Int) -> Unit = {},
     /**
+     * Moves the highlight to a candidate without committing it, so the strip's ‹ › arrows can
+     * keep the highlight on the page they show (#89).
+     */
+    val onHighlight: (Int) -> Unit = {},
+    /**
      * A long press on one word's block in a Sentence candidate's card (#46): open the Candidate
      * detail for the candidate at the first index, scrolled to the word at the second.
      */
@@ -279,9 +284,22 @@ private fun CandidateStrip(
     callbacks: KeyboardCallbacks,
 ) {
     val pages = pageCount(state.total, state.fetched, STRIP_PAGE_SIZE)
-    var page by remember(state.buffer, state.total) { mutableStateOf(0) }
+    // The page holds the highlight (#89): a hardware arrow can move it past the visible page, and
+    // Space would then commit a candidate the learner cannot see. Keyed on the selection only, so
+    // tapping ‹ › to look at another page does not snap back.
+    var page by remember(state.buffer, state.total) { mutableStateOf(state.selectedIndex.coerceAtLeast(0) / STRIP_PAGE_SIZE) }
+    LaunchedEffect(state.selectedIndex) {
+        if (state.selectedIndex >= 0) page = state.selectedIndex / STRIP_PAGE_SIZE
+    }
     val safePage = page.coerceIn(0, (pages - 1).coerceAtLeast(0))
     val start = safePage * STRIP_PAGE_SIZE
+
+    // Turning the page also moves the highlight to its first candidate, so Space always commits
+    // one that is on screen.
+    fun showPage(target: Int) {
+        page = target
+        callbacks.onHighlight(target * STRIP_PAGE_SIZE)
+    }
 
     Row(
         modifier =
@@ -292,7 +310,7 @@ private fun CandidateStrip(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         PagerArrow("‹", enabled = safePage > 0) {
-            page = (safePage - 1).coerceAtLeast(0)
+            showPage((safePage - 1).coerceAtLeast(0))
         }
 
         // As tall with no candidates as with them, so the keyboard keeps its height from the
@@ -349,7 +367,7 @@ private fun CandidateStrip(
         }
 
         PagerArrow("›", enabled = safePage < pages - 1) {
-            page = (safePage + 1).coerceAtMost(pages - 1)
+            showPage((safePage + 1).coerceAtMost(pages - 1))
         }
     }
 }

@@ -550,6 +550,7 @@ class PinyinDuckImeService :
         KeyboardCallbacks(
             onKey = ::handleKey,
             onSelectCandidate = { session?.selectCandidate(it) },
+            onHighlight = { session?.highlight(it) },
             onToggleScript = { session?.toggleScript() },
             onToggleExpanded = ::toggleExpanded,
             onClear = { session?.cancelComposition() },
