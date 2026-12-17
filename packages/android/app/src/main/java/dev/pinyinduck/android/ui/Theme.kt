@@ -17,6 +17,10 @@ object DuckColors {
     val Key = Color(0xFF2A2A33)
     val KeyPressed = Color(0xFF3E3E4A)
     val SpecialKey = Color(0xFF3B3B47)
+
+    /** Lighter than [KeyPressed], which is nearly [SpecialKey]'s own colour (#100). */
+    val SpecialKeyPressed = Color(0xFF585870)
+    val AccentPressed = Color(0xFFFFD866)
     val PrimaryText = Color(0xFFECEAE6)
     val SecondaryText = Color(0xFF9A9AA6)
     val Accent = Color(0xFFFFC107)

@@ -4,9 +4,13 @@ import android.content.res.Configuration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.foundation.gestures.detectTapGestures
+import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -16,9 +20,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBars
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.wrapContentSize
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.LazyGridLayoutInfo
@@ -39,19 +45,24 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.platform.ViewConfiguration
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.SemanticsPropertyKey
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import dev.pinyinduck.android.engine.Candidate
 import dev.pinyinduck.android.engine.ScriptType
 import dev.pinyinduck.android.ime.KeyRouting
@@ -93,6 +104,12 @@ data class KeyboardCallbacks(
     /** The word menu's "Commit through" chip, for the candidate and word it is open on. */
     val onCommitThrough: (Int, Int) -> Unit = { _, _ -> },
 )
+
+/** Whether a finger is on the key, which a test reads because the colour is also tinted by the ripple. */
+internal val KeyPressedKey = SemanticsPropertyKey<Boolean>("KeyPressed")
+
+/** The preview bubble above a pressed letter key (#100). */
+internal const val KEY_PREVIEW_TAG = "keyPreview"
 
 /**
  * The keyboard: a composition bar and candidate area above the keys.
@@ -666,8 +683,22 @@ private fun KeyboardGrid(
                 horizontalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 row.forEach { key ->
+                    val isShift = key.action is KeyAction.Shift
                     KeyboardKey(
                         key = key,
+                        // Shift says whether it is on, and a second, locked look for caps lock (#100).
+                        toggled = isShift && state.shift,
+                        capsLockMark = isShift && state.capsLock,
+                        stateDescription =
+                            if (isShift) {
+                                when {
+                                    state.capsLock -> "Caps lock on"
+                                    state.shift -> "Shift on"
+                                    else -> "Shift off"
+                                }
+                            } else {
+                                null
+                            },
                         onPress = { callbacks.onKey(key.action) },
                         onRepeat =
                             if (key.action is KeyAction.Backspace) {
@@ -696,93 +727,137 @@ private fun RowScope.KeyboardKey(
     onPress: () -> Unit,
     onRepeat: (() -> Unit)?,
     onLongPress: (() -> Unit)? = null,
+    toggled: Boolean = false,
+    capsLockMark: Boolean = false,
+    stateDescription: String? = null,
 ) {
+    // Set by the repeating backspace once its long press has started.
     var pressed by remember { mutableStateOf(false) }
+    // Whether a finger is on the key at all, whatever gesture it turns into, so every key shows
+    // it and a plain tap on ⌫ does too (#100).
+    var fingerDown by remember { mutableStateOf(false) }
     // Tracks whether the current gesture became a long press, so the release does not
     // also fire the single-tap action on top of the repeat sequence.
     var longPressed by remember { mutableStateOf(false) }
+    val shownPressed = pressed || fingerDown
 
+    // A lit key (Enter, or Shift when on) keeps its dark label and gets a lighter shade pressed;
+    // the others turn lighter than their own colour, which for the special keys is not what the
+    // normal pressed colour is.
+    val lit = toggled || key.style == KeyStyle.ACCENT
     val background =
-        when (key.style) {
-            KeyStyle.NORMAL -> DuckColors.Key
-            KeyStyle.SPECIAL -> DuckColors.SpecialKey
-            KeyStyle.ACCENT -> DuckColors.Accent.copy(alpha = 0.85f)
+        when {
+            lit && shownPressed -> DuckColors.AccentPressed
+            lit -> DuckColors.Accent.copy(alpha = 0.85f)
+            key.style == KeyStyle.SPECIAL -> if (shownPressed) DuckColors.SpecialKeyPressed else DuckColors.SpecialKey
+            else -> if (shownPressed) DuckColors.KeyPressed else DuckColors.Key
         }
-    val contentColor =
-        when (key.style) {
-            KeyStyle.ACCENT -> DuckColors.Background
-            else -> DuckColors.PrimaryText
-        }
+    val contentColor = if (lit) DuckColors.Background else DuckColors.PrimaryText
 
-    val modifier =
-        Modifier
-            .weight(key.width)
-            .height(46.dp)
-            .clip(RoundedCornerShape(6.dp))
-            .background(if (pressed) DuckColors.KeyPressed else background)
-
+    // The preview and the key are siblings in this box: the key clips itself to its rounded
+    // shape, which would cut off a preview drawn inside it.
     Box(
         modifier =
-            modifier.then(
-                if (onRepeat != null) {
-                    Modifier.pointerInput(Unit) {
-                        detectTapGestures(
-                            onPress = {
-                                longPressed = false
-                                tryAwaitRelease()
-                                // Stop the repeat loop the long press may have started.
-                                pressed = false
-                                // A long press already fired its own (repeated) backspaces,
-                                // so the release must not add one more.
-                                if (!longPressed) onPress()
-                            },
-                            onLongPress = {
-                                longPressed = true
-                                onRepeat()
-                                pressed = true
-                            },
-                        )
-                    }
-                } else if (onLongPress != null) {
-                    Modifier
-                        .semantics {
-                            customActions =
-                                listOf(
-                                    CustomAccessibilityAction("Switch between Chinese and English") {
-                                        onLongPress()
-                                        true
+            Modifier
+                .weight(key.width)
+                .height(46.dp)
+                .zIndex(if (fingerDown) 1f else 0f),
+    ) {
+        Box(
+            modifier =
+                Modifier
+                    .fillMaxSize()
+                    .clip(RoundedCornerShape(6.dp))
+                    .background(background)
+                    // Watches the pointer on the way down without consuming it, so the gesture
+                    // handlers below see the same events.
+                    .pointerInput(Unit) {
+                        awaitEachGesture {
+                            awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                            fingerDown = true
+                            waitForUpOrCancellation(pass = PointerEventPass.Initial)
+                            fingerDown = false
+                        }
+                    }.semantics(mergeDescendants = true) {
+                        // Merged so the key and its label are one node: the repeating ⌫ has no
+                        // click action to do that, and a screen reader should read it as a key.
+                        this[KeyPressedKey] = shownPressed
+                        if (stateDescription != null) this.stateDescription = stateDescription
+                    }.then(
+                        if (onRepeat != null) {
+                            Modifier.pointerInput(Unit) {
+                                detectTapGestures(
+                                    onPress = {
+                                        longPressed = false
+                                        tryAwaitRelease()
+                                        // Stop the repeat loop the long press may have started.
+                                        pressed = false
+                                        // A long press already fired its own (repeated) backspaces,
+                                        // so the release must not add one more.
+                                        if (!longPressed) onPress()
+                                    },
+                                    onLongPress = {
+                                        longPressed = true
+                                        onRepeat()
+                                        pressed = true
                                     },
                                 )
-                        }.combinedClickable(
-                            onLongClickLabel = "Switch between Chinese and English",
-                            onLongClick = onLongPress,
-                            onClick = onPress,
-                        )
-                } else {
-                    Modifier.clickable {
-                        onPress()
-                    }
-                },
-            ),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = key.label,
-            color = contentColor,
-            fontSize =
-                when {
-                    key.label.length > 3 -> 12.sp
-                    key.label == "space" || key.label == ENGLISH_SPACE_LABEL -> 12.sp
-                    // Two full-width glyphs (？！ …… ——) would fill a whole key at 18sp.
-                    key.label.length == 2 -> 14.sp
-                    else -> 18.sp
-                },
-            fontWeight = if (key.style == KeyStyle.ACCENT) FontWeight.Bold else FontWeight.Normal,
-            textAlign = TextAlign.Center,
-            maxLines = 1,
-            // A field can supply any action label, so a long one is cut rather than spilling.
-            overflow = TextOverflow.Ellipsis,
-        )
+                            }
+                        } else if (onLongPress != null) {
+                            Modifier
+                                .semantics {
+                                    customActions =
+                                        listOf(
+                                            CustomAccessibilityAction("Switch between Chinese and English") {
+                                                onLongPress()
+                                                true
+                                            },
+                                        )
+                                }.combinedClickable(
+                                    onLongClickLabel = "Switch between Chinese and English",
+                                    onLongClick = onLongPress,
+                                    onClick = onPress,
+                                )
+                        } else {
+                            Modifier.clickable {
+                                onPress()
+                            }
+                        },
+                    ),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                text = key.label,
+                color = contentColor,
+                fontSize =
+                    when {
+                        key.label.length > 3 -> 12.sp
+                        key.label == "space" || key.label == ENGLISH_SPACE_LABEL -> 12.sp
+                        // Two full-width glyphs (？！ …… ——) would fill a whole key at 18sp.
+                        key.label.length == 2 -> 14.sp
+                        else -> 18.sp
+                    },
+                fontWeight = if (key.style == KeyStyle.ACCENT) FontWeight.Bold else FontWeight.Normal,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                // A field can supply any action label, so a long one is cut rather than spilling.
+                overflow = TextOverflow.Ellipsis,
+            )
+            if (capsLockMark) {
+                // A bar under the arrow tells caps lock from one-shot Shift, which has the same
+                // lit key without it.
+                Box(
+                    modifier =
+                        Modifier
+                            .align(Alignment.BottomCenter)
+                            .padding(bottom = 6.dp)
+                            .size(width = 14.dp, height = 2.dp)
+                            .background(contentColor, RoundedCornerShape(1.dp)),
+                )
+            }
+        }
+
+        if (fingerDown && key.action is KeyAction.Letter) KeyPreview(key.label)
     }
 
     // Auto-repeat while a backspace is held, so deleting a word is one gesture.
@@ -816,6 +891,38 @@ internal fun matchCountLabel(
         listed < total -> "${formatCount(listed)} of ${formatCount(total)} matches"
         else -> "${formatCount(total)} matches"
     }
+
+/**
+ * The bubble above a pressed letter key, so the letter is readable around the finger (#100).
+ *
+ * Drawn above the key, outside its bounds (the key's parent is not clipped), so on the top row
+ * it covers the candidate strip while the finger is down. Kept to 36 dp wide, about a key on a
+ * 360 dp phone, so the first and last keys of a row do not push it off the screen edge.
+ */
+@Composable
+private fun BoxScope.KeyPreview(label: String) {
+    Box(
+        modifier =
+            Modifier
+                .align(Alignment.TopCenter)
+                .wrapContentSize(Alignment.TopCenter, unbounded = true)
+                .offset(y = -(KEY_PREVIEW_HEIGHT + 6.dp))
+                .size(KEY_PREVIEW_WIDTH, KEY_PREVIEW_HEIGHT)
+                .background(DuckColors.KeyPressed, RoundedCornerShape(8.dp)),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text = label,
+            color = DuckColors.PrimaryText,
+            fontSize = 26.sp,
+            maxLines = 1,
+            modifier = Modifier.testTag(KEY_PREVIEW_TAG),
+        )
+    }
+}
+
+private val KEY_PREVIEW_WIDTH = 36.dp
+private val KEY_PREVIEW_HEIGHT = 52.dp
 
 /** Groups a count with thin separators, e.g. `122,746`. */
 private fun formatCount(value: Int): String =

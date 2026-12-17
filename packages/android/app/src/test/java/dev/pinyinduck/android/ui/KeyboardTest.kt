@@ -5,14 +5,20 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.SemanticsMatcher
+import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performTouchInput
 import dev.pinyinduck.android.engine.Candidate
 import dev.pinyinduck.android.engine.ScriptType
 import dev.pinyinduck.android.ime.KeyboardUiState
@@ -541,6 +547,86 @@ class KeyboardTest {
         compose.onNodeWithText("q").assertIsDisplayed()
     }
 
+    // --- key feedback (#100) ----------------------------------------------------
+
+    @Test
+    fun everyKeyIsMarkedPressedWhileAFingerIsDownEvenOnAPlainBackspaceTap() {
+        show(Recorder())
+
+        val backspace = key("⌫")
+        backspace.assert(keyPressed(false))
+        backspace.performTouchInput { down(center) }
+        backspace.assert(keyPressed(true))
+        backspace.performTouchInput { up() }
+        backspace.assert(keyPressed(false))
+
+        val letter = key("q")
+        letter.performTouchInput { down(center) }
+        letter.assert(keyPressed(true))
+        letter.performTouchInput { up() }
+    }
+
+    @Test
+    fun aLetterKeyShowsAPreviewOfItselfWhilePressed() {
+        show(Recorder())
+        compose.onNodeWithTag(KEY_PREVIEW_TAG).assertDoesNotExist()
+
+        val q = key("q")
+        q.performTouchInput { down(center) }
+        compose.onNodeWithTag(KEY_PREVIEW_TAG).assertIsDisplayed()
+        compose.onNodeWithTag(KEY_PREVIEW_TAG).assertTextEquals("q")
+
+        q.performTouchInput { up() }
+        compose.onNodeWithTag(KEY_PREVIEW_TAG).assertDoesNotExist()
+    }
+
+    @Test
+    fun aShiftedLetterPreviewsInUpperCase() {
+        show(Recorder(), shift = true)
+
+        val q = key("Q")
+        q.performTouchInput { down(center) }
+
+        compose.onNodeWithTag(KEY_PREVIEW_TAG).assertTextEquals("Q")
+        q.performTouchInput { up() }
+    }
+
+    @Test
+    fun keysThatAreNotLettersShowNoPreview() {
+        show(Recorder())
+
+        key("⌫").performTouchInput { down(center) }
+        compose.onNodeWithTag(KEY_PREVIEW_TAG).assertDoesNotExist()
+        key("⌫").performTouchInput { up() }
+
+        key("?123").performTouchInput { down(center) }
+        compose.onNodeWithTag(KEY_PREVIEW_TAG).assertDoesNotExist()
+        key("?123").performTouchInput { up() }
+    }
+
+    @Test
+    fun theShiftKeySaysWhetherShiftIsOffOnOrCapsLock() {
+        var shift by mutableStateOf(false)
+        var caps by mutableStateOf(false)
+        compose.setContent {
+            PinyinDuckTheme {
+                PinyinDuckKeyboard(
+                    state = KeyboardUiState(loading = false, shift = shift, capsLock = caps),
+                    callbacks = Recorder().callbacks(),
+                )
+            }
+        }
+        compose.onNodeWithText("⇧").assert(hasStateDescription("Shift off"))
+
+        shift = true
+        compose.waitForIdle()
+        compose.onNodeWithText("⇧").assert(hasStateDescription("Shift on"))
+
+        caps = true
+        compose.waitForIdle()
+        compose.onNodeWithText("⇧").assert(hasStateDescription("Caps lock on"))
+    }
+
     // --- helpers ----------------------------------------------------------------
 
     private fun show(
@@ -551,6 +637,7 @@ class KeyboardTest {
         selectedIndex: Int = -1,
         script: ScriptType = ScriptType.SIMPLIFIED,
         shift: Boolean = false,
+        capsLock: Boolean = false,
         layout: KeyLayout = KeyLayout.LETTERS,
         expanded: Boolean = false,
         loading: Boolean = false,
@@ -572,6 +659,7 @@ class KeyboardTest {
                             selectedIndex = selectedIndex,
                             script = script,
                             shift = shift,
+                            capsLock = capsLock,
                             layout = layout,
                             expanded = expanded,
                             imeOptions = imeOptions,
@@ -581,6 +669,13 @@ class KeyboardTest {
             }
         }
     }
+
+    /** A key by its label; the preview bubble's text is not one, because it has no [KeyPressedKey]. */
+    private fun key(label: String) = compose.onNode(hasText(label) and SemanticsMatcher.keyIsDefined(KeyPressedKey))
+
+    private fun keyPressed(expected: Boolean) = SemanticsMatcher.expectValue(KeyPressedKey, expected)
+
+    private fun hasStateDescription(expected: String) = SemanticsMatcher.expectValue(SemanticsProperties.StateDescription, expected)
 
     private fun candidate(
         hanzi: String,

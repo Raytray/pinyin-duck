@@ -79,6 +79,11 @@ class PinyinDuckImeService :
 
     private var dictionary: OpenedDictionary? = null
 
+    /** The time [KeyAction.Shift] taps are measured against for the double tap; a test sets it. */
+    internal var clock: () -> Long = { android.os.SystemClock.uptimeMillis() }
+
+    private var lastShiftTapMillis: Long? = null
+
     /**
      * How [loadDictionary] opens the dictionary, run on [dictionaryScope]'s IO thread.
      *
@@ -419,6 +424,7 @@ class PinyinDuckImeService :
         uiState =
             uiState.copy(
                 shift = false,
+                capsLock = false,
                 expanded = false,
                 layout = fieldPolicy.layout,
                 direct = fieldPolicy.direct,
@@ -638,20 +644,26 @@ class PinyinDuckImeService :
         when (action) {
             is KeyAction.Letter -> {
                 session.typeLetter(action.value)
-                // Shift is one-shot, the way a phone keyboard behaves.
-                uiState = uiState.copy(shift = false)
+                // Shift is one-shot, the way a phone keyboard behaves; caps lock is not (#100).
+                val next = ShiftState(uiState.shift, uiState.capsLock).afterLetter()
+                uiState = uiState.copy(shift = next.shift, capsLock = next.capsLock)
             }
             is KeyAction.Digit -> session.typeDigit(action.value)
             is KeyAction.Symbol -> session.typePunctuation(action.value)
             KeyAction.Backspace -> session.backspace()
             KeyAction.Space -> session.space()
             KeyAction.Enter -> session.enter()
-            KeyAction.Shift -> uiState = uiState.copy(shift = !uiState.shift)
-            is KeyAction.SwitchTo -> uiState = uiState.copy(layout = action.layout, shift = false)
+            KeyAction.Shift -> {
+                val now = clock()
+                val next = ShiftState(uiState.shift, uiState.capsLock).tapped(lastShiftTapMillis?.let { now - it })
+                lastShiftTapMillis = now
+                uiState = uiState.copy(shift = next.shift, capsLock = next.capsLock)
+            }
+            is KeyAction.SwitchTo -> uiState = uiState.copy(layout = action.layout, shift = false, capsLock = false)
             KeyAction.ToggleScript -> session.toggleScript()
             KeyAction.ToggleEnglish -> {
                 if (!fieldPolicy.direct) session.english = !session.english
-                uiState = uiState.copy(shift = false)
+                uiState = uiState.copy(shift = false, capsLock = false)
             }
             KeyAction.ToggleExpanded -> toggleExpanded()
             KeyAction.Clear -> session.cancelComposition()

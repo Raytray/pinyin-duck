@@ -274,6 +274,74 @@ class PinyinDuckImeServiceTest {
     }
 
     @Test
+    fun tappingShiftTwiceQuicklyIsCapsLockAndLettersDoNotDropIt() {
+        awaitDictionary()
+        val keys = service.callbacks()
+        var now = 1_000L
+        service.clock = { now }
+
+        keys.onKey(KeyAction.Shift)
+        now += 150
+        keys.onKey(KeyAction.Shift)
+        assertTrue(service.uiState.capsLock)
+        assertTrue(service.uiState.shift)
+
+        keys.onKey(KeyAction.Letter('n'))
+        keys.onKey(KeyAction.Letter('i'))
+
+        assertTrue("caps lock should outlive letters", service.uiState.capsLock && service.uiState.shift)
+        assertEquals("ni", service.uiState.buffer)
+    }
+
+    @Test
+    fun aSlowSecondShiftTapTurnsShiftOffInsteadOfCapsLock() {
+        awaitDictionary()
+        val keys = service.callbacks()
+        var now = 1_000L
+        service.clock = { now }
+
+        keys.onKey(KeyAction.Shift)
+        now += 2_000
+        keys.onKey(KeyAction.Shift)
+
+        assertFalse(service.uiState.shift)
+        assertFalse(service.uiState.capsLock)
+    }
+
+    @Test
+    fun tappingShiftInCapsLockTurnsItOff() {
+        awaitDictionary()
+        val keys = service.callbacks()
+        var now = 1_000L
+        service.clock = { now }
+        keys.onKey(KeyAction.Shift)
+        now += 100
+        keys.onKey(KeyAction.Shift)
+
+        now += 100
+        keys.onKey(KeyAction.Shift)
+
+        assertFalse(service.uiState.shift)
+        assertFalse(service.uiState.capsLock)
+    }
+
+    @Test
+    fun switchingLayerDropsCapsLockToo() {
+        awaitDictionary()
+        val keys = service.callbacks()
+        var now = 1_000L
+        service.clock = { now }
+        keys.onKey(KeyAction.Shift)
+        now += 100
+        keys.onKey(KeyAction.Shift)
+
+        keys.onKey(KeyAction.SwitchTo(KeyLayout.NUMBERS))
+
+        assertFalse(service.uiState.capsLock)
+        assertFalse(service.uiState.shift)
+    }
+
+    @Test
     fun shiftChangesTheLabelOnlyAndNeverTheTypedLetter() {
         // `Keys` builds every letter action from a lower-case row and `Keyboard` uppercases
         // only for display. The session lowercases before searching, so a key that started

@@ -27,6 +27,7 @@ data class KeyboardUiState(
     val selectedIndex: Int = -1,
     val script: ScriptType = ScriptType.SIMPLIFIED,
     val shift: Boolean = false,
+    val capsLock: Boolean = false,
     val layout: KeyLayout = KeyLayout.LETTERS,
     /** The field takes text as typed (email, URL, password), so the letter page keeps ASCII `,` `.`. */
     val direct: Boolean = false,
