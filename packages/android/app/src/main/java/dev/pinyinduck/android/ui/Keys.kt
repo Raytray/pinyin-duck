@@ -65,7 +65,33 @@ data class KeySpec(
     val label: String,
     val style: KeyStyle = KeyStyle.NORMAL,
     val width: Float = 1f,
+    /** What a screen reader says when the label alone is no help, such as a tone mark. */
+    val description: String? = null,
 )
+
+/**
+ * The tone keys shown above the letters while composing (#95): the marks for tones 1 to 5, each
+ * entering that tone number. Tones used to mean three taps (?123, the digit, ABC); here the
+ * marks are one tap away and teach what the numbers stand for.
+ */
+val toneRow: List<KeySpec> =
+    listOf("ˉ", "ˊ", "ˇ", "ˋ", "·").mapIndexed { index, mark ->
+        KeySpec(KeyAction.Digit(index + 1), mark, description = "Tone ${index + 1}")
+    }
+
+/**
+ * Whether [toneRow] is shown. Only on the letter page and only while pinyin is composing: with
+ * nothing typed there is no syllable to put a tone on, a direct field never composes, and
+ * English mode types the digits as plain text. The Expanded list has the match count to fit
+ * beside the pinyin, so the keys wait until it is closed.
+ */
+fun showsToneRow(
+    layout: KeyLayout,
+    composing: Boolean,
+    direct: Boolean,
+    english: Boolean,
+    expanded: Boolean = false,
+): Boolean = layout == KeyLayout.LETTERS && composing && !direct && !english && !expanded
 
 /** What the space bar says in each mode, so the mode is always visible (#101). */
 const val CHINESE_SPACE_LABEL = "中文"

@@ -12,6 +12,7 @@ import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
 import androidx.compose.ui.test.getBoundsInRoot
+import androidx.compose.ui.test.hasContentDescription
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
@@ -110,6 +111,60 @@ class KeyboardTest {
 
         assertEquals(listOf(0), recorder.highlighted)
         compose.onNodeWithText("字0").assertIsDisplayed()
+    }
+
+    // --- tone row (#95) ---------------------------------------------------------
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    fun theToneRowAppearsWhileComposingAndEntersTheTone() {
+        val recorder = Recorder()
+        show(recorder, buffer = "shi", candidates = listOf(candidate("是", "shì")))
+
+        compose.onNodeWithText("ˋ").performClick()
+
+        assertEquals(listOf<KeyAction>(KeyAction.Digit(4)), recorder.keys)
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    fun theToneRowIsAbsentWhenNothingIsComposed() {
+        show(Recorder())
+
+        compose.onAllNodesWithText("ˋ").assertCountEquals(0)
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    fun theToneRowIsAbsentOnTheNumberPage() {
+        show(Recorder(), buffer = "shi", layout = KeyLayout.NUMBERS)
+
+        compose.onAllNodesWithText("ˋ").assertCountEquals(0)
+    }
+
+    @Test
+    @Config(qualifiers = "w320dp-h891dp")
+    fun theToneKeysStayAwayOnABarTooNarrowToKeepThePinyinReadable() {
+        show(Recorder(), buffer = "shi", candidates = listOf(candidate("是", "shì")))
+
+        compose.onAllNodesWithText("ˋ").assertCountEquals(0)
+        compose.onNodeWithText("shi").assertIsDisplayed()
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    fun theToneKeysWaitWhileTheExpandedListIsOpen() {
+        show(Recorder(), buffer = "shi", expanded = true, candidates = listOf(candidate("是", "shì")))
+
+        compose.onAllNodesWithText("ˋ").assertCountEquals(0)
+    }
+
+    @Test
+    @Config(qualifiers = "w411dp-h891dp")
+    fun theToneKeysHaveSpokenNames() {
+        show(Recorder(), buffer = "shi", candidates = listOf(candidate("是", "shì")))
+
+        compose.onNode(hasContentDescription("Tone 4")).assertIsDisplayed()
     }
 
     // --- keys -------------------------------------------------------------------

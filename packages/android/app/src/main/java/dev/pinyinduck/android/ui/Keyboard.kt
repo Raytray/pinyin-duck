@@ -11,6 +11,7 @@ import androidx.compose.foundation.gestures.waitForUpOrCancellation
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
@@ -54,6 +55,7 @@ import androidx.compose.ui.platform.ViewConfiguration
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.SemanticsPropertyKey
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.stateDescription
@@ -107,6 +109,9 @@ data class KeyboardCallbacks(
 
 /** Whether a finger is on the key, which a test reads because the colour is also tinted by the ripple. */
 internal val KeyPressedKey = SemanticsPropertyKey<Boolean>("KeyPressed")
+
+/** The narrowest composition bar that shows the tone keys and still leaves the pinyin readable (#95). */
+private val TONE_KEYS_MIN_BAR_WIDTH = 360.dp
 
 /** The preview bubble above a pressed letter key (#100). */
 internal const val KEY_PREVIEW_TAG = "keyPreview"
@@ -169,7 +174,12 @@ fun PinyinDuckKeyboard(
 private fun CompositionBar(
     state: KeyboardUiState,
     callbacks: KeyboardCallbacks,
-) {
+) = BoxWithConstraints {
+    // The tone keys take about 160 dp, so on a narrower bar they would squeeze the pinyin out of
+    // sight; the digits on ?123 still work there.
+    val tones =
+        maxWidth >= TONE_KEYS_MIN_BAR_WIDTH &&
+            showsToneRow(state.layout, state.buffer.isNotEmpty(), state.direct, state.english, state.expanded)
     Row(
         modifier =
             Modifier
@@ -216,6 +226,12 @@ private fun CompositionBar(
             }
         }
 
+        // The tone marks sit in the bar rather than in a row of their own: a row above the letters
+        // would make the keyboard taller as soon as a letter is typed, and the app behind it would
+        // jump (#95, #36).
+        if (tones) {
+            toneRow.forEach { key -> ToneKey(key) { callbacks.onKey(key.action) } }
+        }
         IconLabel(
             text = if (state.script == ScriptType.TRADITIONAL) "繁" else "简",
             onClick = callbacks.onToggleScript,
@@ -243,6 +259,27 @@ private fun HintText(text: String) {
         maxLines = 2,
         overflow = TextOverflow.Ellipsis,
     )
+}
+
+/** One tone mark in the composition bar. Narrower than an [IconLabel] so five fit beside the pinyin. */
+@Composable
+private fun ToneKey(
+    key: KeySpec,
+    onClick: () -> Unit,
+) {
+    Box(
+        modifier =
+            Modifier
+                .padding(horizontal = 1.dp)
+                .size(width = 32.dp, height = 34.dp)
+                .clip(RoundedCornerShape(6.dp))
+                .background(DuckColors.Key)
+                .clickable(onClick = onClick)
+                .semantics { contentDescription = key.description.orEmpty() },
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(text = key.label, color = DuckColors.PrimaryText, fontSize = 17.sp)
+    }
 }
 
 @Composable

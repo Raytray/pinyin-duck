@@ -1,6 +1,7 @@
 package dev.pinyinduck.android.ui
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -59,6 +60,31 @@ class KeysTest {
         for (from in KeyLayout.entries) {
             assertEquals("every layer should be reachable from $from", KeyLayout.entries.toSet(), reachable(from))
         }
+    }
+
+    @Test
+    fun theToneRowEntersTonesOneToFiveInOrder() {
+        assertEquals(listOf(1, 2, 3, 4, 5), toneRow.map { (it.action as KeyAction.Digit).value })
+        assertEquals(listOf("ˉ", "ˊ", "ˇ", "ˋ", "·"), toneRow.map { it.label })
+        assertTrue("every tone key needs a spoken name", toneRow.all { !it.description.isNullOrBlank() })
+    }
+
+    @Test
+    fun theToneRowShowsOnlyWhileComposingPinyinOnTheLetterPage() {
+        fun shown(
+            layout: KeyLayout = KeyLayout.LETTERS,
+            composing: Boolean = true,
+            direct: Boolean = false,
+            english: Boolean = false,
+            expanded: Boolean = false,
+        ) = showsToneRow(layout, composing, direct, english, expanded)
+
+        assertTrue(shown())
+        assertFalse("nothing to put a tone on", shown(composing = false))
+        assertFalse("the digits are on the number page", shown(layout = KeyLayout.NUMBERS))
+        assertFalse("English mode types Latin", shown(english = true))
+        assertFalse("a direct field never composes", shown(direct = true))
+        assertFalse("the Expanded list needs the room", shown(expanded = true))
     }
 
     @Test
