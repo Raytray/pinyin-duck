@@ -16,6 +16,7 @@ import androidx.compose.ui.test.performClick
 import dev.pinyinduck.android.engine.Candidate
 import dev.pinyinduck.android.engine.ScriptType
 import dev.pinyinduck.android.ime.KeyboardUiState
+import dev.pinyinduck.android.ime.OpenDetail
 import org.junit.Assert.assertEquals
 import org.junit.Rule
 import org.junit.Test
@@ -341,6 +342,24 @@ class KeyboardTest {
     }
 
     @Test
+    fun theExpandedPanelKeepsTheCompositionBarAndItsControls() {
+        val recorder = Recorder()
+        show(
+            recorder,
+            expanded = true,
+            buffer = "ni",
+            candidates = listOf(candidate("你", "nǐ", "you")),
+        )
+
+        compose.onNodeWithText("ni").assertIsDisplayed()
+        compose.onNodeWithText("简").performClick()
+        compose.onNodeWithText("✕").performClick()
+
+        assertEquals(1, recorder.scriptToggles)
+        assertEquals(1, recorder.clears)
+    }
+
+    @Test
     fun theExpandedPanelShowsTheMatchCount() {
         show(
             Recorder(),
@@ -351,6 +370,39 @@ class KeyboardTest {
         )
 
         compose.onNodeWithText("1476 matches", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun closingTheDetailBubbleScrollsTheListBackToWhereItWas() {
+        val candidates = (0 until 40).map { candidate("字$it", "zì", "gloss$it") }
+        var detail by mutableStateOf<OpenDetail?>(null)
+        compose.setContent {
+            PinyinDuckTheme {
+                PinyinDuckKeyboard(
+                    state =
+                        KeyboardUiState(
+                            loading = false,
+                            buffer = "zi",
+                            candidates = candidates,
+                            total = candidates.size,
+                            expanded = true,
+                            detail = detail,
+                        ),
+                    callbacks = Recorder().callbacks(),
+                )
+            }
+        }
+        compose.onNodeWithText("gloss0").assertIsDisplayed()
+
+        // The bubble opens on a card far down, and the list scrolls to it.
+        detail = OpenDetail(index = 30, candidate = candidates[30], view = null)
+        compose.waitForIdle()
+        compose.onNodeWithText("gloss0").assertDoesNotExist()
+
+        detail = null
+        compose.waitForIdle()
+
+        compose.onNodeWithText("gloss0").assertIsDisplayed()
     }
 
     @Test

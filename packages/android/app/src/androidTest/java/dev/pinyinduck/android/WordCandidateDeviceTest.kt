@@ -40,8 +40,8 @@ class WordCandidateDeviceTest {
 
         keyboard.tapText("▴", "No ▴ button to open the Expanded candidate list")
 
-        keyboard.waitForTextContaining(" matches", "The Expanded candidate list did not open: no \"N matches\" header")
-        keyboard.waitForText("▾", "The Expanded candidate list has no ▾ button to close it")
+        keyboard.waitForTextContaining(" matches", "The Expanded candidate list did not open: no \"N matches\" count")
+        keyboard.waitForText("▾", "The composition bar's ▴ did not turn into the ▾ that closes the list")
         assertEquals("Opening the list changed the field", INPUT, keyboard.fieldText())
     }
 

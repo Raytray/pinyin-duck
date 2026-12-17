@@ -130,12 +130,10 @@ fun PinyinDuckKeyboard(
                 .background(DuckColors.Background)
                 .padding(bottom = bottomBuffer),
     ) {
-        if (state.expanded) {
-            ExpandedCandidates(state, callbacks)
-        } else {
-            CompositionBar(state, callbacks)
-            CandidateStrip(state, callbacks)
-        }
+        // The composition bar stays in both views, so the pinyin being typed, 简/繁, the
+        // collapse control and ✕ are there whichever way the candidates are shown (#97).
+        CompositionBar(state, callbacks)
+        if (state.expanded) ExpandedCandidates(state, callbacks) else CandidateStrip(state, callbacks)
 
         // A landscape phone has no room for the keys and the Expanded candidate list together:
         // the keyboard would fill the window and the app would hide it. The keys come back
@@ -167,13 +165,26 @@ private fun CompositionBar(
                 // the load unfinished, and showing the loading hint then would hide the
                 // pinyin the user just typed behind a message about the dictionary.
                 state.buffer.isNotEmpty() ->
-                    Text(
-                        text = state.buffer,
-                        color = DuckColors.PrimaryText,
-                        fontSize = 18.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Text(
+                            text = state.buffer,
+                            color = DuckColors.PrimaryText,
+                            fontSize = 18.sp,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false),
+                        )
+                        // The list's own header used to say this; here it costs no extra row,
+                        // which the bubble needs on a short window (#22).
+                        if (state.expanded) {
+                            Text(
+                                text = "  ${state.total} matches",
+                                color = DuckColors.SecondaryText,
+                                fontSize = 11.sp,
+                                maxLines = 1,
+                            )
+                        }
+                    }
                 state.loading -> HintText("Loading dictionary…")
                 state.dictionaryEntries > 0 ->
                     HintText(
@@ -443,12 +454,9 @@ internal fun DetailLongPressTimeout(content: @Composable () -> Unit) {
  * This is the point of the app: `你` and `泥` both read `nǐ`/`ní` and mean nothing alike, so
  * the gloss next to each character is what stops a learner picking the wrong one.
  *
- * The list scrolls rather than pages, and the header carries the collapse control instead of
- * page arrows. Two things follow from that. This view used to *replace* the composition bar, so
- * the `▾` that closes it lived in a bar that was no longer on screen and the list could not be
- * closed by touch at all; and paging through a scrollable viewport meant scrolling within a
- * page as well as between pages. The session fetches up to [PinyinDuckSession.FETCH_LIMIT]
- * candidates, so scrolling them is what keeps all of them reachable.
+ * It sits under the composition bar, which stays on screen, so the collapse control, 简/繁 and ✕
+ * are the same as in the strip view (#97). The list scrolls rather than pages, so the session's
+ * up to [PinyinDuckSession.FETCH_LIMIT] candidates all stay reachable.
  *
  * While a Candidate detail bubble is open the list shrinks to about a row, scrolled to the card
  * the bubble is for, so the keyboard is shorter and the bubble has room above it (#22); it comes
@@ -467,25 +475,28 @@ private fun ExpandedCandidates(
                 .background(DuckColors.CandidateSelected)
                 .padding(6.dp),
     ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = "${state.total} matches",
-                color = DuckColors.SecondaryText,
-                fontSize = 11.sp,
-                modifier = Modifier.weight(1f),
-            )
-            IconLabel(text = "▾", onClick = callbacks.onToggleExpanded)
-        }
-
-        Spacer(modifier = Modifier.height(4.dp))
-
         val gridState = rememberLazyGridState()
         val detailIndex = state.detailIndex
+        // Where the list was scrolled to before the bubble opened, so closing it puts the list
+        // back there instead of leaving it on the card the bubble was for, which could scroll
+        // a Sentence card at the top out of view (#97).
+        var scrollBeforeDetail by remember { mutableStateOf<Pair<Int, Int>?>(null) }
         LaunchedEffect(detailIndex) {
-            // The list has just shrunk under the bubble; keep the card it is for in view.
             if (detailIndex != null) {
+                if (scrollBeforeDetail == null) {
+                    scrollBeforeDetail = gridState.firstVisibleItemIndex to gridState.firstVisibleItemScrollOffset
+                }
+                // The list has just shrunk under the bubble; keep the card it is for in view.
                 withFrameNanos {}
                 if (!gridState.layoutInfo.showsWhole(detailIndex)) gridState.scrollToItem(detailIndex)
+            } else {
+                // Cleared only once the restore has run: a bubble reopened during the frame
+                // wait cancels this effect, and the saved position must survive that.
+                scrollBeforeDetail?.let { (index, offset) ->
+                    withFrameNanos {}
+                    gridState.scrollToItem(index, offset)
+                    scrollBeforeDetail = null
+                }
             }
         }
         LazyVerticalGrid(
@@ -537,7 +548,7 @@ private val EXPANDED_LIST_HEIGHT = 196.dp
  * Its height while the Candidate detail bubble is open: about one row, so the bubble gets the
  * rest (#22). At full height a landscape phone has no room above the keyboard at all.
  */
-private val EXPANDED_LIST_HEIGHT_UNDER_DETAIL = 80.dp
+private val EXPANDED_LIST_HEIGHT_UNDER_DETAIL = 72.dp
 
 /** Whether the item at [index] is laid out with no part of it scrolled off. */
 private fun LazyGridLayoutInfo.showsWhole(index: Int): Boolean {
