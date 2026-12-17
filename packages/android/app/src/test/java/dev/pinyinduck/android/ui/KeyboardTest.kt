@@ -289,6 +289,35 @@ class KeyboardTest {
     }
 
     @Test
+    fun theHintsNameTheKeyAsItIsLabelledAndSayTonesAreOnIt() {
+        // The key says ?123, and while composing 1-5 are tones, not digits (#98).
+        show(Recorder(), entries = 122_746)
+        compose.onNodeWithText("?123 for numbers and tones", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun theFallbackHintNamesTheKeyAsItIsLabelled() {
+        show(Recorder())
+        compose.onNodeWithText("?123 for numbers and tones", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun oneMatchIsSingular() {
+        show(Recorder(), expanded = true, buffer = "xyz", total = 1, candidates = listOf(candidate("他", "tā")))
+
+        compose.onNodeWithText("1 match", substring = true).assertIsDisplayed()
+        compose.onAllNodesWithText("1 matches", substring = true).assertCountEquals(0)
+    }
+
+    @Test
+    fun theMatchCountSaysHowManyOfTheTotalAreListed() {
+        val listed = (1..500).map { candidate("字$it", "zì") }
+        show(Recorder(), expanded = true, buffer = "ta", total = 1476, candidates = listed)
+
+        compose.onNodeWithText("500 of 1,476 matches", substring = true).assertIsDisplayed()
+    }
+
+    @Test
     fun aLoadingDictionarySaysItIsLoading() {
         show(Recorder(), loading = true)
 
@@ -366,10 +395,10 @@ class KeyboardTest {
             expanded = true,
             buffer = "ta",
             total = 1476,
-            candidates = listOf(candidate("他", "tā")),
+            candidates = (1..1476).map { candidate("字$it", "zì") },
         )
 
-        compose.onNodeWithText("1476 matches", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("1,476 matches", substring = true).assertIsDisplayed()
     }
 
     @Test

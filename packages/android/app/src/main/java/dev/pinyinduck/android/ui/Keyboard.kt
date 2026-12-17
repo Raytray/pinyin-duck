@@ -178,7 +178,7 @@ private fun CompositionBar(
                         // which the bubble needs on a short window (#22).
                         if (state.expanded) {
                             Text(
-                                text = "  ${state.total} matches",
+                                text = "  ${matchCountLabel(state.candidates.size, state.total)}",
                                 color = DuckColors.SecondaryText,
                                 fontSize = 11.sp,
                                 maxLines = 1,
@@ -188,9 +188,9 @@ private fun CompositionBar(
                 state.loading -> HintText("Loading dictionary…")
                 state.dictionaryEntries > 0 ->
                     HintText(
-                        "${formatCount(state.dictionaryEntries)} entries ready · type pinyin · 123 for digits",
+                        "${formatCount(state.dictionaryEntries)} entries ready · type pinyin · $NUMBERS_HINT",
                     )
-                else -> HintText("Type pinyin · 123 for digits · tap a candidate to pick")
+                else -> HintText("Type pinyin · $NUMBERS_HINT · tap a candidate to pick")
             }
         }
 
@@ -777,6 +777,27 @@ private fun RowScope.KeyboardKey(
         }
     }
 }
+
+/**
+ * What the `?123` key does, as the key is labelled. While composing, 1-5 on it are tones, so
+ * "digits" alone sent learners looking for the wrong thing (#98).
+ */
+private const val NUMBERS_HINT = "?123 for numbers and tones"
+
+/**
+ * The match count shown while the Expanded list is open. The session fetches at most
+ * [PinyinDuckSession.FETCH_LIMIT] candidates, so when [total] is larger the list holds only
+ * [listed] of them, and the label says so rather than promising [total] cards to scroll to.
+ */
+internal fun matchCountLabel(
+    listed: Int,
+    total: Int,
+): String =
+    when {
+        total == 1 -> "1 match"
+        listed < total -> "${formatCount(listed)} of ${formatCount(total)} matches"
+        else -> "${formatCount(total)} matches"
+    }
 
 /** Groups a count with thin separators, e.g. `122,746`. */
 private fun formatCount(value: Int): String =
