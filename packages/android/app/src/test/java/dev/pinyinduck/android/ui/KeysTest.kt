@@ -63,6 +63,53 @@ class KeysTest {
     }
 
     @Test
+    fun everyPrintableAsciiSymbolIsReachableOnTheTypedLayers() {
+        // URLs, dates and code need / { } and the rest; a gap means a character that cannot be
+        // typed at all (#94). Letters and digits have their own layers, so only symbols are checked.
+        val typed =
+            listOf(KeyLayout.LETTERS, KeyLayout.NUMBERS, KeyLayout.SYMBOLS)
+                .flatMap { actions(it) }
+                .filterIsInstance<KeyAction.Symbol>()
+                .map { it.value }
+                .toSet()
+        val symbols = ('!'..'~').filterNot { it.isLetterOrDigit() }.map { it.toString() }
+
+        assertEquals("ASCII symbols with no key", emptyList<String>(), symbols.filterNot { it in typed })
+    }
+
+    @Test
+    fun noSymbolIsOnMoreThanOneOfTheNumberAndSymbolPages() {
+        // The bottom row's comma and full stop repeat on every page by design; anything else
+        // twice wastes a slot that another symbol needs (#94).
+        val onPages =
+            listOf(KeyLayout.NUMBERS, KeyLayout.SYMBOLS).flatMap { layout ->
+                keyRows(layout, shift = false)
+                    .dropLast(1)
+                    .flatten()
+                    .map { it.action }
+                    .filterIsInstance<KeyAction.Symbol>()
+                    .map { it.value }
+            }
+
+        val duplicated =
+            onPages
+                .groupingBy { it }
+                .eachCount()
+                .filterValues { it > 1 }
+                .keys
+                .toList()
+
+        assertEquals("duplicated symbols", emptyList<String>(), duplicated)
+    }
+
+    @Test
+    fun theSymbolPageFirstRowIsAsFullAsTheOthers() {
+        val widths = keyRows(KeyLayout.SYMBOLS, shift = false).take(2).map { row -> row.size }
+
+        assertTrue("first row has ${widths[0]} keys against ${widths[1]}", widths[0] >= widths[1])
+    }
+
+    @Test
     fun theToneRowEntersTonesOneToFiveInOrder() {
         assertEquals(listOf(1, 2, 3, 4, 5), toneRow.map { (it.action as KeyAction.Digit).value })
         assertEquals(listOf("ˉ", "ˊ", "ˇ", "ˋ", "·"), toneRow.map { it.label })

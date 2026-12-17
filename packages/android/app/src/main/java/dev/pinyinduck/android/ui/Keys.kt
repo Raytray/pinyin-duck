@@ -189,16 +189,16 @@ fun keyRows(
         KeyLayout.NUMBERS ->
             listOf(
                 digitsOf("1234567890"),
-                symbolsOf("@#\$%&*-+()"),
+                symbolsOf("@#\$%&*-/()"),
                 listOf(switchTo(KeyLayout.LETTERS, "ABC", 1.5f)) + marksOf("!", "?", "'", "\"") + backspaceKey,
                 bottomRow(switchTo(KeyLayout.SYMBOLS, "?#+="), ",", ".", enterLabel = enterLabel),
             )
 
         KeyLayout.SYMBOLS ->
             listOf(
-                symbolsOf("~`|\\^;:"),
+                symbolsOf("~`|\\^;:…{}"),
                 symbolsOf("_+=<>€£¥·"),
-                listOf(switchTo(KeyLayout.NUMBERS, "123", 1.5f)) + marksOf("(", ")", "[", "]") + backspaceKey,
+                listOf(switchTo(KeyLayout.NUMBERS, "123", 1.5f)) + marksOf("[", "]") + backspaceKey,
                 bottomRow(switchTo(KeyLayout.LETTERS, "ABC"), ",", ".", enterLabel = enterLabel),
             )
 
