@@ -61,6 +61,8 @@ class WordCandidateDeviceTest {
     private fun typeAndWaitForWord() {
         keyboard.type(INPUT)
         keyboard.waitForText(WORD, "Wrong state for \"$INPUT\": no $WORD candidate in the strip. Pick a new input.")
+        // A prefix has a Sentence candidate, listed until the whole input's search lands (#165).
+        keyboard.assertTagGoes(SENTENCE_SLOT_TAG, "typing \"$INPUT\"")
         // The Sentence candidate can arrive after the words, so its absence has to hold a while.
         keyboard.assertTagStaysAway(SENTENCE_SLOT_TAG, "Wrong state for \"$INPUT\": expected only word candidates")
     }

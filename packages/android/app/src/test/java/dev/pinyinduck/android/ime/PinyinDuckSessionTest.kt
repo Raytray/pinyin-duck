@@ -1,11 +1,13 @@
 package dev.pinyinduck.android.ime
 
 import dev.pinyinduck.android.engine.ScriptType
+import dev.pinyinduck.android.engine.SearchOptions
 import dev.pinyinduck.android.engine.TestDictionary
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
+import java.util.concurrent.Executor
 
 /**
  * The composition rules, exercised against a fake editor.
@@ -31,6 +33,11 @@ class PinyinDuckSessionTest {
 
         /** What the user actually sees: committed text followed by the composing region. */
         val text: String get() = committed.toString() + composing
+
+        override fun textBeforeCursor(length: Int): CharSequence? = if (silent) null else text.takeLast(length)
+
+        /** An editor that cannot report its text. */
+        var silent = false
 
         override fun setComposingText(text: String) {
             composing = text
@@ -68,6 +75,37 @@ class PinyinDuckSessionTest {
             enterCount++
         }
     }
+
+    /** An executor that holds what it is given until [run], so a test decides when a search lands. */
+    private class Held : Executor {
+        private val tasks = ArrayDeque<Runnable>()
+
+        override fun execute(command: Runnable) {
+            tasks.addLast(command)
+        }
+
+        fun run() {
+            while (tasks.isNotEmpty()) tasks.removeFirst().run()
+        }
+    }
+
+    private val worker = Held()
+    private val main = Held()
+
+    /** A session whose searches run only when the test says so, as on the keyboard's own thread. */
+    private val background by lazy {
+        PinyinDuckSession(sink = editor, threads = SearchThreads(worker, main)).also {
+            it.onDictionaryReady(TestDictionary.engine)
+        }
+    }
+
+    /** Runs every search and delivers every result waiting. */
+    private fun land() {
+        worker.run()
+        main.run()
+    }
+
+    private fun PinyinDuckSession.letters(text: String) = text.forEach { typeLetter(it) }
 
     private val editor = FakeEditor()
     private val session =
@@ -121,7 +159,7 @@ class PinyinDuckSessionTest {
     fun selectingAPartialMatchKeepsTheLeftoverPinyinBuffered() {
         type("nihao")
         // 你 sits below 你好 and consumes only "ni", leaving "hao" to finish the phrase.
-        val ni = session.candidates.indexOfFirst { it.hanzi == "你" }
+        val ni = session.candidates.first { it.hanzi == "你" }
         session.selectCandidate(ni)
 
         assertEquals("你hao", editor.text.toString())
@@ -254,7 +292,7 @@ class PinyinDuckSessionTest {
     fun committingThroughAWordCommitsUpToItAndLeavesTheRestComposing() {
         type("woxianghekafei")
 
-        session.commitThrough(0, 1)
+        session.commitThrough(session.candidates[0], 1)
 
         assertEquals("我想", editor.committed.toString())
         assertEquals("hekafei", editor.composing)
@@ -267,7 +305,7 @@ class PinyinDuckSessionTest {
         type("woxianghekafei")
         session.fixWord(session.wordAlternatives(0, 2).first { it.hanzi == "和" })
 
-        session.commitThrough(0, 2)
+        session.commitThrough(session.candidates[0], 2)
 
         assertEquals("我想和", editor.committed.toString())
         assertEquals("kafei", session.buffer)
@@ -282,7 +320,7 @@ class PinyinDuckSessionTest {
         session.typeDigit(3)
         type("he")
 
-        session.commitThrough(0, 0)
+        session.commitThrough(session.candidates[0], 0)
 
         assertEquals("我", editor.committed.toString())
         assertEquals("xiang3he", session.buffer)
@@ -293,7 +331,7 @@ class PinyinDuckSessionTest {
         type("woxianghekafeiqqq")
         val words = session.candidates.first().words!!
 
-        session.commitThrough(0, words.lastIndex)
+        session.commitThrough(session.candidates[0], words.lastIndex)
 
         assertEquals("我想喝咖啡", editor.committed.toString())
         assertEquals("qqq", session.buffer)
@@ -304,7 +342,7 @@ class PinyinDuckSessionTest {
         type("mao")
 
         assertEquals(emptyList<Any>(), session.wordAlternatives(0, 0))
-        session.commitThrough(0, 0)
+        session.commitThrough(session.candidates[0], 0)
 
         assertEquals("mao", session.buffer)
         assertEquals("", editor.committed.toString())
@@ -517,13 +555,12 @@ class PinyinDuckSessionTest {
     fun highlightingMovesTheSelectionWithoutCommitting() {
         type("ta")
 
-        session.highlight(5)
+        session.highlight(session.candidates[5])
         assertEquals(5, session.selectedIndex)
         assertEquals("ta", session.buffer)
 
-        session.highlight(session.candidates.size)
-        session.highlight(-1)
-        assertEquals("out of range is ignored", 5, session.selectedIndex)
+        session.highlight(session.candidates[0].copy(hanzi = "龘龘"))
+        assertEquals("a candidate that is not offered is ignored", 5, session.selectedIndex)
     }
 
     @Test
@@ -588,15 +625,39 @@ class PinyinDuckSessionTest {
     }
 
     @Test
-    fun aLongRunOfLettersForceCommitsRatherThanGrowingForever() {
-        // A letter run longer than any syllable must not be allowed to scan without bound.
-        repeat(PinyinDuckSession.MAX_BUFFER_LENGTH + 10) { session.typeLetter('a') }
+    fun aFortyLetterSentenceIsTypedAndCommittedWhole() {
+        // #162: the old limit of 20 committed the top candidate partway through.
+        val sentence = "woxianghekafeinixianghechamawomenyiqiquba"
+        assertTrue(sentence.length >= 40)
 
-        assertTrue(
-            "the buffer must stay bounded, was ${session.buffer.length}",
-            session.buffer.length <= PinyinDuckSession.MAX_BUFFER_LENGTH,
-        )
-        assertTrue("the editor must still hold the committed text", editor.text.length > 1)
+        type(sentence)
+        assertEquals("", editor.committed.toString())
+        assertEquals(sentence, session.buffer)
+
+        session.space()
+
+        assertEquals("", session.buffer)
+        assertTrue("pinyin was left over: ${editor.text}", editor.text.none { it in 'a'..'z' })
+    }
+
+    @Test
+    fun aLetterAtTheLimitIsIgnoredAndCommitsNothing() {
+        repeat(PinyinDuckSession.MAX_BUFFER_LENGTH) { session.typeLetter('a') }
+        val atLimit = session.buffer
+
+        var ignored = 0
+        session.onLimitReached = { ignored++ }
+
+        session.typeLetter('b')
+        session.typeLetter('\'')
+        session.typeDigit(3)
+
+        assertEquals(3, ignored)
+
+        assertEquals(PinyinDuckSession.MAX_BUFFER_LENGTH, atLimit.length)
+        assertEquals(atLimit, session.buffer)
+        assertEquals(atLimit, editor.composing)
+        assertEquals("", editor.committed.toString())
     }
 
     @Test
@@ -608,6 +669,248 @@ class PinyinDuckSessionTest {
             PinyinDuckSession.MAX_BUFFER_LENGTH,
             session.buffer.length,
         )
+    }
+
+    // --- searching in the background (#165) -------------------------------------
+
+    @Test
+    fun aKeyPressDoesNotWaitForItsSearch() {
+        background.letters("nihao")
+
+        assertEquals("nihao", editor.composing)
+        assertTrue(background.isSearching)
+        assertTrue(background.candidates.isEmpty())
+
+        land()
+
+        assertFalse(background.isSearching)
+        assertEquals("你好", background.candidates.first().hanzi)
+        assertEquals(0, background.selectedIndex)
+    }
+
+    @Test
+    fun aResultForAnOutdatedQueryIsDropped() {
+        background.letters("ni")
+        worker.run()
+        // The result for `ni` is waiting to be delivered when the next letters are typed.
+        background.letters("hao")
+        var changes = 0
+        background.onChange = { changes++ }
+
+        main.run()
+
+        assertEquals("an outdated result was applied", 0, changes)
+        assertTrue(background.candidates.isEmpty())
+        assertTrue(background.isSearching)
+
+        land()
+
+        assertEquals("你好", background.candidates.first().hanzi)
+    }
+
+    @Test
+    fun resettingDropsTheSearchOnItsWay() {
+        background.letters("ni")
+        background.reset()
+
+        land()
+
+        assertFalse(background.isSearching)
+        assertTrue(background.candidates.isEmpty())
+    }
+
+    @Test
+    fun spaceWaitsForTheCurrentQueryRatherThanCommittingAStaleCandidate() {
+        background.letters("ni")
+        land()
+        background.letters("hao")
+
+        background.space()
+
+        assertEquals("你好", editor.committed.toString())
+        assertEquals("", background.buffer)
+    }
+
+    @Test
+    fun punctuationWaitsForTheCurrentQuery() {
+        background.letters("nihao")
+
+        background.typePunctuation("。")
+
+        assertEquals("你好。", editor.committed.toString())
+    }
+
+    @Test
+    fun tappingACandidateStillOnScreenCommitsItAgainstTheCurrentQuery() {
+        background.letters("ni")
+        land()
+        val ni = background.candidates.first { it.hanzi == "你" }
+        background.letters("hao")
+
+        background.selectCandidate(ni)
+
+        assertEquals("你", editor.committed.toString())
+        assertEquals("hao", editor.composing)
+    }
+
+    @Test
+    fun tappingACandidateTheCurrentQueryNoLongerOffersDoesNothing() {
+        background.letters("n")
+        land()
+        val shown = background.candidates
+        background.letters("ihao")
+        val current = TestDictionary.engine.search("nihao", SearchOptions(limit = PinyinDuckSession.FETCH_LIMIT))
+        val offered = current.candidates.map { it.hanzi }
+        val gone = shown.first { it.hanzi !in offered }
+
+        background.selectCandidate(gone)
+
+        assertEquals("", editor.committed.toString())
+        assertEquals("nihao", background.buffer)
+        assertEquals(0, background.selectedIndex)
+    }
+
+    @Test
+    fun anArrowMovesThroughTheCurrentQuerysCandidates() {
+        background.letters("ni")
+
+        background.moveSelection(1)
+
+        assertFalse(background.isSearching)
+        assertEquals(1, background.selectedIndex)
+    }
+
+    @Test
+    fun committingDropsTheOfferedListUntilTheLeftoverIsSearched() {
+        background.letters("nihao")
+        land()
+
+        background.selectCandidate(background.candidates.first { it.hanzi == "你" })
+
+        assertEquals("hao", background.buffer)
+        assertTrue(background.candidates.isEmpty())
+        land()
+        assertEquals("好", background.candidates.first().hanzi)
+    }
+
+    @Test
+    fun aWordMenuOpensAgainstTheCurrentSentence() {
+        background.letters("woxianghekafei")
+
+        land()
+        val sentence = background.candidates.first()
+        background.typeLetter('v')
+        val at = background.indexOfCurrent(sentence)
+        val alternatives = background.wordAlternatives(at, 0)
+
+        assertFalse(background.isSearching)
+        assertTrue(alternatives.isNotEmpty())
+    }
+
+    @Test
+    fun switchingScriptWhileASearchIsOnItsWayKeepsTheResetItOwed() {
+        background.letters("ni")
+        land()
+        background.moveSelection(2)
+        background.typeLetter('h')
+        assertEquals("the old list is shown from its start", 0, background.selectedIndex)
+
+        background.toggleScript()
+        land()
+
+        assertEquals(0, background.selectedIndex)
+        assertEquals("nih", background.buffer)
+    }
+
+    @Test
+    fun switchingScriptOnItsOwnKeepsTheHighlight() {
+        background.letters("ni")
+        land()
+        background.moveSelection(2)
+
+        background.toggleScript()
+        land()
+
+        assertEquals(2, background.selectedIndex)
+    }
+
+    // --- the app changes the text under a composition ---------------------------
+
+    /** Reports the editor as holding no composing region, with the cursor after its text. */
+    private fun reportNoRegion() {
+        val at = editor.text.length
+        session.onSelectionChanged(at, at, -1, -1)
+    }
+
+    @Test
+    fun aRegionTheAppRemovedEndsTheComposition() {
+        type("nihao")
+        editor.composing = ""
+
+        reportNoRegion()
+        type("n")
+
+        assertEquals("n", editor.text)
+        assertEquals("n", session.buffer)
+    }
+
+    @Test
+    fun aRegionTheAppCutBackEndsTheComposition() {
+        type("nihao")
+        editor.composing = "ni"
+
+        session.onSelectionChanged(2, 2, 0, 2)
+
+        assertFalse(session.isComposing)
+        assertEquals("ni", editor.committed.toString())
+    }
+
+    @Test
+    fun aLateReportOfAnEarlierEditLeavesTheComposition() {
+        type("nihao")
+
+        // No region, a region from a letter ago, and one from before a Backspace.
+        reportNoRegion()
+        session.onSelectionChanged(4, 4, 0, 4)
+        session.onSelectionChanged(5, 5, 0, 6)
+
+        assertEquals("nihao", session.buffer)
+    }
+
+    @Test
+    fun aFieldThatCapitalisesThePinyinKeepsTheComposition() {
+        type("ni")
+        editor.composing = "NI"
+
+        reportNoRegion()
+
+        assertEquals("ni", session.buffer)
+    }
+
+    @Test
+    fun aFieldThatCutsThePinyinShortEndsTheComposition() {
+        type("niha")
+        // What a `TextView` with a length limit of 3 does: keeps what fits, drops the region.
+        editor.composing = "nih"
+
+        session.onSelectionChanged(3, 3, -1, -1)
+
+        assertFalse(session.isComposing)
+        assertEquals("nih", editor.committed.toString())
+    }
+
+    @Test
+    fun anEditorThatCannotSayWhatItHoldsKeepsTheComposition() {
+        type("nihao")
+        editor.silent = true
+        reportNoRegion()
+        editor.silent = false
+        editor.composing = ""
+
+        // Empty text before a cursor that is not at the start says nothing either.
+        session.onSelectionChanged(5, 5, -1, -1)
+
+        assertEquals("nihao", session.buffer)
     }
 
     @Test
@@ -636,24 +939,14 @@ class PinyinDuckSessionTest {
     }
 
     @Test
-    fun selectingAnIndexThatIsNotThereDoesNothing() {
+    fun selectingACandidateThatIsNotOfferedDoesNothing() {
         type("nihao")
         val before = editor.text.toString()
 
-        session.selectCandidate(-1)
-        session.selectCandidate(9999)
+        session.selectCandidate(session.candidates[0].copy(hanzi = "龘龘"))
 
         assertEquals(before, editor.text.toString())
         assertEquals("nihao", session.buffer)
-    }
-
-    @Test
-    fun committingTheTopCandidateWithNothingComposingKeepsTheRawText() {
-        session.typeDigit(4)
-        session.commitTopCandidate()
-
-        assertEquals("4", editor.text.toString())
-        assertFalse(session.isComposing)
     }
 
     @Test

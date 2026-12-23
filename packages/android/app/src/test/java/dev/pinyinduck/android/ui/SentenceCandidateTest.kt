@@ -70,6 +70,9 @@ class SentenceCandidateTest {
     val compose = createComposeRule()
 
     private class Recorder {
+        /** The list on screen, which callbacks hand candidates back from. */
+        var shown: List<Candidate> = emptyList()
+
         val selected = mutableListOf<Int>()
         val details = mutableListOf<Int>()
         val wordDetails = mutableListOf<Pair<Int, Int>>()
@@ -81,15 +84,15 @@ class SentenceCandidateTest {
         fun callbacks() =
             KeyboardCallbacks(
                 onKey = {},
-                onSelectCandidate = { selected.add(it) },
+                onSelectCandidate = { selected.add(shown.indexOf(it)) },
                 onToggleScript = {},
                 onToggleExpanded = { expandedToggles++ },
                 onClear = {},
-                onShowDetail = { details.add(it) },
-                onShowWordDetail = { index, word -> wordDetails.add(index to word) },
-                onOpenWordMenu = { index, word -> wordMenus.add(index to word) },
+                onShowDetail = { details.add(shown.indexOf(it)) },
+                onShowWordDetail = { sentence, word -> wordDetails.add(shown.indexOf(sentence) to word) },
+                onOpenWordMenu = { sentence, word -> wordMenus.add(shown.indexOf(sentence) to word) },
                 onSwapWord = { swaps.add(it.hanzi) },
-                onCommitThrough = { index, word -> commitsThrough.add(index to word) },
+                onCommitThrough = { sentence, word -> commitsThrough.add(shown.indexOf(sentence) to word) },
             )
     }
 
@@ -612,6 +615,7 @@ class SentenceCandidateTest {
         selectedIndex: Int = 0,
         windowHeight: Int = 800,
     ) {
+        recorder.shown = candidatesState()
         compose.setContent {
             PinyinDuckTheme {
                 Box(Modifier.size(width = 400.dp, height = windowHeight.dp)) {

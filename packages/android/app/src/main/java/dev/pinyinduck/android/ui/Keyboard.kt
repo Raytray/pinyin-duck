@@ -38,6 +38,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -75,7 +76,7 @@ import kotlinx.coroutines.isActive
 /** Everything the keyboard needs to know, refreshed as one value after each keystroke. */
 data class KeyboardCallbacks(
     val onKey: (KeyAction) -> Unit,
-    val onSelectCandidate: (Int) -> Unit,
+    val onSelectCandidate: (Candidate) -> Unit,
     val onToggleScript: () -> Unit,
     val onToggleExpanded: () -> Unit,
     val onClear: () -> Unit,
@@ -83,28 +84,28 @@ data class KeyboardCallbacks(
      * A long press on a strip candidate or a card in the Expanded candidate list: open the
      * Candidate detail bubble for it, or switch it there.
      */
-    val onShowDetail: (Int) -> Unit = {},
+    val onShowDetail: (Candidate) -> Unit = {},
     /**
      * Moves the highlight to a candidate without committing it, so the strip's ‹ › arrows can
      * keep the highlight on the page they show (#89).
      */
-    val onHighlight: (Int) -> Unit = {},
+    val onHighlight: (Candidate) -> Unit = {},
     /**
      * A long press on one word's block in a Sentence candidate's card (#46): open the Candidate
-     * detail for the candidate at the first index, scrolled to the word at the second.
+     * detail for that candidate, scrolled to the word at the index.
      */
-    val onShowWordDetail: (Int, Int) -> Unit = { index, _ -> onShowDetail(index) },
+    val onShowWordDetail: (Candidate, Int) -> Unit = { sentence, _ -> onShowDetail(sentence) },
     /** Close the Candidate detail bubble, e.g. after a tap on the app area. */
     val onCloseDetail: () -> Unit = {},
     /**
      * A tap on one word's block in a Sentence candidate's card (#47): open the word menu for the
-     * candidate at the first index and the word at the second, or close it if it is open there.
+     * candidate and the word at the index, or close it if it is open there.
      */
-    val onOpenWordMenu: (Int, Int) -> Unit = { _, _ -> },
+    val onOpenWordMenu: (Candidate, Int) -> Unit = { _, _ -> },
     /** A chip in the word menu: fix this alternative in the sentence in place of the word. */
     val onSwapWord: (Candidate) -> Unit = {},
     /** The word menu's "Commit through" chip, for the candidate and word it is open on. */
-    val onCommitThrough: (Int, Int) -> Unit = { _, _ -> },
+    val onCommitThrough: (Candidate, Int) -> Unit = { _, _ -> },
 )
 
 /** Whether a finger is on the key, which a test reads because the colour is also tinted by the ripple. */
@@ -203,7 +204,7 @@ private fun CompositionBar(
                             color = DuckColors.PrimaryText,
                             fontSize = 18.sp,
                             maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                            overflow = TextOverflow.StartEllipsis,
                             modifier = Modifier.weight(1f, fill = false),
                         )
                         // The list's own header used to say this; here it costs no extra row,
@@ -352,7 +353,7 @@ private fun CandidateStrip(
     // one that is on screen.
     fun showPage(target: Int) {
         page = target
-        callbacks.onHighlight(target * STRIP_PAGE_SIZE)
+        state.candidates.getOrNull(target * STRIP_PAGE_SIZE)?.let(callbacks.onHighlight)
     }
 
     Row(
@@ -374,7 +375,7 @@ private fun CandidateStrip(
                 Text(
                     text =
                         when {
-                            state.buffer.isEmpty() -> ""
+                            state.buffer.isEmpty() || state.searching -> ""
                             // Not "No match": nothing has been searched yet, and telling the
                             // user their pinyin does not exist when the dictionary simply has
                             // not finished mapping is both wrong and needlessly alarming.
@@ -397,24 +398,27 @@ private fun CandidateStrip(
                         .take(STRIP_PAGE_SIZE)
                         .forEachIndexed { offset, candidate ->
                             val index = start + offset
-                            if (candidate.isSentence) {
-                                SentenceStripSlot(
-                                    sentence = candidate,
-                                    index = index,
-                                    selected = index == state.selectedIndex,
-                                    onClick = { callbacks.onSelectCandidate(index) },
-                                    onShowAll = callbacks.onToggleExpanded,
-                                    onShowDetail = { callbacks.onShowDetail(index) },
-                                )
-                                return@forEachIndexed
+                            // Keyed by Hanzi, so a press does not fire on a successor.
+                            key(candidate.hanzi) {
+                                if (candidate.isSentence) {
+                                    SentenceStripSlot(
+                                        sentence = candidate,
+                                        index = index,
+                                        selected = index == state.selectedIndex,
+                                        onClick = { callbacks.onSelectCandidate(candidate) },
+                                        onShowAll = callbacks.onToggleExpanded,
+                                        onShowDetail = { callbacks.onShowDetail(candidate) },
+                                    )
+                                } else {
+                                    StripCandidate(
+                                        candidate = candidate,
+                                        index = index,
+                                        selected = index == state.selectedIndex,
+                                        onClick = { callbacks.onSelectCandidate(candidate) },
+                                        onLongClick = { callbacks.onShowDetail(candidate) },
+                                    )
+                                }
                             }
-                            StripCandidate(
-                                candidate = candidate,
-                                index = index,
-                                selected = index == state.selectedIndex,
-                                onClick = { callbacks.onSelectCandidate(index) },
-                                onLongClick = { callbacks.onShowDetail(index) },
-                            )
                         }
                 }
             }
@@ -585,29 +589,32 @@ private fun ExpandedCandidates(
                 // A Sentence candidate is a full-width card spanning both columns (#36).
                 span = { _, candidate -> GridItemSpan(if (candidate.isSentence) maxLineSpan else 1) },
             ) { index, candidate ->
-                if (candidate.isSentence) {
-                    SentenceCard(
-                        sentence = candidate,
-                        index = index,
-                        selected = index == state.selectedIndex,
-                        onClick = { callbacks.onSelectCandidate(index) },
-                        onShowDetail = { callbacks.onShowDetail(index) },
-                        onShowWordDetail = { word -> callbacks.onShowWordDetail(index, word) },
-                        menu = state.wordMenu?.takeIf { it.index == index },
-                        fixedWords = state.fixedWords,
-                        onOpenWordMenu = { word -> callbacks.onOpenWordMenu(index, word) },
-                        onSwapWord = callbacks.onSwapWord,
-                        onCommitThrough = { word -> callbacks.onCommitThrough(index, word) },
-                    )
-                    return@itemsIndexed
+                // Keyed inside the item, not by a list key, which would also anchor the scroll.
+                key(candidate.hanzi) {
+                    if (candidate.isSentence) {
+                        SentenceCard(
+                            sentence = candidate,
+                            index = index,
+                            selected = index == state.selectedIndex,
+                            onClick = { callbacks.onSelectCandidate(candidate) },
+                            onShowDetail = { callbacks.onShowDetail(candidate) },
+                            onShowWordDetail = { word -> callbacks.onShowWordDetail(candidate, word) },
+                            menu = state.wordMenu?.takeIf { it.index == index },
+                            fixedWords = state.fixedWords,
+                            onOpenWordMenu = { word -> callbacks.onOpenWordMenu(candidate, word) },
+                            onSwapWord = callbacks.onSwapWord,
+                            onCommitThrough = { word -> callbacks.onCommitThrough(candidate, word) },
+                        )
+                    } else {
+                        CandidateCard(
+                            candidate = candidate,
+                            index = index,
+                            selected = index == state.selectedIndex,
+                            onClick = { callbacks.onSelectCandidate(candidate) },
+                            onLongClick = { callbacks.onShowDetail(candidate) },
+                        )
+                    }
                 }
-                CandidateCard(
-                    candidate = candidate,
-                    index = index,
-                    selected = index == state.selectedIndex,
-                    onClick = { callbacks.onSelectCandidate(index) },
-                    onLongClick = { callbacks.onShowDetail(index) },
-                )
             }
         }
     }

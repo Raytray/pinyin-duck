@@ -5,7 +5,16 @@ import dev.pinyinduck.android.engine.FixedWord
 import dev.pinyinduck.android.engine.PinyinDuckEngine
 import dev.pinyinduck.android.engine.ScriptType
 import dev.pinyinduck.android.engine.SearchOptions
+import dev.pinyinduck.android.engine.SearchResult
 import dev.pinyinduck.android.engine.toFixedWord
+import java.util.concurrent.Executor
+import java.util.concurrent.FutureTask
+
+/** Where searches run: on [worker], with each result handed back to the session on [main]. */
+class SearchThreads(
+    val worker: Executor,
+    val main: Executor,
+)
 
 /**
  * The composition state machine: what the letters typed so far mean, which candidate is
@@ -27,16 +36,34 @@ import dev.pinyinduck.android.engine.toFixedWord
  * session with no dictionary still composes: letters reach the editor and [buffer] grows.
  * It simply cannot rank anything yet, and [onDictionaryReady] ranks the backlog the moment
  * it can.
+ *
+ * A search can take far longer than a key press should (90 ms for `s` on a Pixel 6), so with
+ * [threads] it runs in the background and [buffer] is ahead of [candidates] until it lands
+ * ([isSearching]). A result for an outdated query is dropped, and anything that acts on a
+ * candidate waits for the current one first. Without [threads] the search runs in place.
  */
 class PinyinDuckSession(
     private val sink: TextSink,
     script: ScriptType = ScriptType.SIMPLIFIED,
+    private val threads: SearchThreads? = null,
 ) {
     /** Called after every state change so a UI can refresh. */
     var onChange: (() -> Unit)? = null
 
+    /** Called when a key is ignored because the composition is [MAX_BUFFER_LENGTH] long. */
+    var onLimitReached: (() -> Unit)? = null
+
     /** The dictionary to rank against, or null until [onDictionaryReady] installs one. */
     private var engine: PinyinDuckEngine? = null
+
+    /**
+     * The background search for the current query, until its result is applied. It is cancelled
+     * when the composition moves on, so one that has not started is skipped.
+     */
+    private var pending: FutureTask<SearchResult>? = null
+
+    /** Whether [candidates] are still those of an earlier query. */
+    val isSearching: Boolean get() = pending != null
 
     /** Whether the dictionary has arrived, so a composition can be ranked. */
     val isReady: Boolean get() = engine != null
@@ -114,6 +141,7 @@ class PinyinDuckSession(
      * The word menu's alternatives for word [word] of the Sentence candidate at [index]: every
      * entry on the same span of the query, in word-candidate order. Empty when that is not a
      * word of a Sentence candidate (the leftover pinyin of a partial one is not a word).
+     * [index] is into the current [candidates]; see [indexOfCurrent].
      */
     fun wordAlternatives(
         index: Int,
@@ -125,7 +153,8 @@ class PinyinDuckSession(
                 ?.words
                 ?.getOrNull(word)
                 ?.span ?: return emptyList()
-        return engine?.alternativesForSpan(buffer, span, script).orEmpty()
+        val engine = engine ?: return emptyList()
+        return engine.alternativesForSpan(buffer, span, script)
     }
 
     /**
@@ -147,15 +176,17 @@ class PinyinDuckSession(
     }
 
     /**
-     * Commits the Sentence candidate at [index] up to and including its word [word], and leaves
-     * the rest of the composition composing, searched again like a prefix word's leftover.
+     * Commits [sentence] up to and including its word [word], and leaves the rest of the
+     * composition composing, searched again like a prefix word's leftover.
      */
     fun commitThrough(
-        index: Int,
+        sentence: Candidate,
         word: Int,
     ) {
-        val words = candidates.getOrNull(index)?.words ?: return
-        val span = words.getOrNull(word)?.span ?: return
+        val tapped = sentence.words?.getOrNull(word) ?: return
+        val words = candidates.getOrNull(indexOfCurrent(sentence))?.words ?: return
+        val now = words.getOrNull(word)?.takeIf { it.hanzi == tapped.hanzi } ?: return
+        val span = now.span ?: return
         sink.commitText(words.take(word + 1).joinToString("") { it.hanzi })
         composeNext(composingAfter(buffer, span.end))
     }
@@ -167,10 +198,7 @@ class PinyinDuckSession(
     fun reset() {
         buffer = ""
         fixedWords = emptyList()
-        candidates = emptyList()
-        total = 0
-        selectedIndex = -1
-        notifyChanged()
+        clearRanking()
     }
 
     /**
@@ -204,12 +232,7 @@ class PinyinDuckSession(
             sink.commitText(letter.toString())
             return
         }
-        if (buffer.length >= MAX_BUFFER_LENGTH) {
-            // Guard against an unbounded scan on a long unbroken run of letters.
-            commitTopCandidate()
-            if (buffer.length >= MAX_BUFFER_LENGTH) return
-        }
-        edit(buffer + letter)
+        append(letter)
     }
 
     /**
@@ -240,8 +263,19 @@ class PinyinDuckSession(
             }
             return
         }
-        if (buffer.length >= MAX_BUFFER_LENGTH) return
-        edit(buffer + digit.toString())
+        append(digit.digitToChar())
+    }
+
+    /**
+     * Adds [typed] to the composition. A full one ignores the key and never commits: the limit
+     * only guards against an unbounded search, and what to commit is the learner's choice.
+     */
+    private fun append(typed: Char) {
+        if (buffer.length >= MAX_BUFFER_LENGTH) {
+            onLimitReached?.invoke()
+            return
+        }
+        edit(buffer + typed)
     }
 
     /**
@@ -255,6 +289,7 @@ class PinyinDuckSession(
             sink.commitText(" ")
             return
         }
+        awaitSearch()
         if (selectedIndex in candidates.indices) {
             commitCandidate(selectedIndex)
         } else {
@@ -300,10 +335,15 @@ class PinyinDuckSession(
      * cursor.
      *
      * The updates our own [TextSink.setComposingText] causes put the cursor exactly at the end
-     * of the span, so they do not end it. An update that reports no composing region
-     * ([composingStart] below zero) is ignored: after a chained commit one can arrive for the
-     * region that was just finalised, and it says nothing about the composition now buffered.
-     * So is one whose span is not as long as the buffer, which is stale.
+     * of the span, so they do not end it.
+     *
+     * An update with no composing region ([composingStart] below zero), or one not as long as
+     * the buffer, is either a late report of an earlier edit of ours (a chained commit, fast
+     * typing) or the app changing the text under us, as Ctrl+Backspace or a Send button does,
+     * or a length limit cutting the pinyin short. The editor's text tells them apart: our edits
+     * all reach it before it answers, so after one of ours the buffer is still before the
+     * cursor. When it is not, the composition ends, so the next letter does not bring back
+     * what the field no longer holds.
      */
     fun onSelectionChanged(
         selectionStart: Int,
@@ -311,11 +351,16 @@ class PinyinDuckSession(
         composingStart: Int,
         composingEnd: Int,
     ) {
-        if (!isComposing || composingStart < 0) return
-        // Updates arrive asynchronously, so one can describe a span from before our latest edit.
-        // Only a span the length of the current buffer says anything about this composition.
-        if (composingEnd - composingStart != buffer.length) return
-        if (selectionStart == composingEnd && selectionEnd == composingEnd) return
+        if (!isComposing) return
+        if (composingStart >= 0 && composingEnd - composingStart == buffer.length) {
+            if (selectionStart == composingEnd && selectionEnd == composingEnd) return
+        } else {
+            val before = sink.textBeforeCursor(buffer.length) ?: return
+            // Nothing before a cursor that is not at the start is an editor that cannot say.
+            if (before.isEmpty() && selectionStart > 0) return
+            // A field may change the case, for one that asks for capitals.
+            if (before.toString().equals(buffer, ignoreCase = true)) return
+        }
         sink.finishComposingText()
         reset()
     }
@@ -327,6 +372,7 @@ class PinyinDuckSession(
 
     /** Moves the highlight by [delta], rolling across the candidate list. */
     fun moveSelection(delta: Int) {
+        awaitSearch()
         if (candidates.isEmpty()) return
         val next = (selectedIndex + delta).coerceIn(0, candidates.size - 1)
         if (next == selectedIndex) return
@@ -334,10 +380,11 @@ class PinyinDuckSession(
         notifyChanged()
     }
 
-    /** Moves the highlight to candidate [index] without committing it. Out of range is ignored. */
-    fun highlight(index: Int) {
-        if (index !in candidates.indices || index == selectedIndex) return
-        selectedIndex = index
+    /** Moves the highlight to [candidate] without committing it, if it is still offered. */
+    fun highlight(candidate: Candidate) {
+        val at = indexOfCurrent(candidate)
+        if (at < 0 || at == selectedIndex) return
+        selectedIndex = at
         notifyChanged()
     }
 
@@ -347,15 +394,10 @@ class PinyinDuckSession(
         pageSize: Int,
     ) = moveSelection(delta * pageSize)
 
-    /** Commits the highlighted or given candidate, keeping any leftover pinyin buffered. */
-    fun selectCandidate(index: Int) {
-        if (index !in candidates.indices) return
-        commitCandidate(index)
-    }
-
-    /** Commits the current top candidate, or the raw pinyin when there is none. */
-    fun commitTopCandidate() {
-        if (selectedIndex in candidates.indices) commitCandidate(selectedIndex) else keepBufferAsText()
+    /** Commits [candidate], keeping any leftover pinyin buffered, if it is still offered. */
+    fun selectCandidate(candidate: Candidate) {
+        val at = indexOfCurrent(candidate)
+        if (at >= 0) commitCandidate(at)
     }
 
     /**
@@ -375,8 +417,11 @@ class PinyinDuckSession(
     /** Commits the highlighted candidate, then any pinyin it left as text; a no-op when idle. */
     private fun finishComposition() {
         if (!isComposing) return
-        if (selectedIndex in candidates.indices) commitCandidate(selectedIndex)
-        if (isComposing) keepBufferAsText()
+        awaitSearch()
+        val chosen = candidates.getOrNull(selectedIndex)
+        // Leftover pinyin stays as text, so it is committed with the candidate and never searched.
+        sink.commitText(if (chosen == null) buffer else chosen.hanzi + chosen.remainingPinyin)
+        composeNext("")
     }
 
     private fun commitCandidate(index: Int) {
@@ -396,6 +441,8 @@ class PinyinDuckSession(
     private fun composeNext(remaining: String) {
         buffer = remaining
         fixedWords = emptyList()
+        // What was offered for the committed text must not linger while the rest is searched.
+        clearRanking(notify = false)
         if (remaining.isNotEmpty()) sink.setComposingText(remaining)
         refresh(resetSelection = true)
     }
@@ -431,32 +478,72 @@ class PinyinDuckSession(
             return
         }
 
-        val result = engine.search(buffer, SearchOptions(script = script, limit = FETCH_LIMIT, fixedWords = fixedWords))
+        val query = buffer
+        val options = SearchOptions(script = script, limit = FETCH_LIMIT, fixedWords = fixedWords)
+        val search = { engine.search(query, options) }
+        // Until a background result lands, the old list is shown from its start.
+        if (resetSelection && candidates.isNotEmpty()) selectedIndex = 0
+        if (threads == null) {
+            show(search())
+            return
+        }
+
+        pending?.cancel(false)
+        val task = FutureTask(search)
+        pending = task
+        threads.worker.execute {
+            task.run()
+            threads.main.execute { settle(task) }
+        }
+        notifyChanged()
+    }
+
+    /** Applies [task]'s result, unless the composition has moved on since it was asked for. */
+    private fun settle(task: FutureTask<SearchResult>) {
+        if (pending !== task) return
+        val result = task.get()
+        pending = null
+        show(result)
+    }
+
+    /** Makes [candidates] those of [buffer], running the search here if it has not started. */
+    private fun awaitSearch() {
+        val task = pending ?: return
+        task.run()
+        settle(task)
+    }
+
+    /**
+     * Where [candidate], as the learner saw it, is among the current query's results, or -1
+     * when they no longer offer it, so that a tap never picks something else. Waits for a
+     * search on its way. A list holds each Hanzi once, so that is what identifies it.
+     */
+    fun indexOfCurrent(candidate: Candidate): Int {
+        awaitSearch()
+        return candidates.indexOfFirst { it.hanzi == candidate.hanzi }
+    }
+
+    private fun show(result: SearchResult) {
         candidates = result.candidates
         total = result.total
         // A composition that suddenly matches nothing should not keep a stale highlight.
-        selectedIndex =
-            if (candidates.isEmpty()) {
-                -1
-            } else if (resetSelection) {
-                0
-            } else {
-                selectedIndex.coerceIn(0, candidates.size - 1)
-            }
+        selectedIndex = if (candidates.isEmpty()) -1 else selectedIndex.coerceIn(0, candidates.size - 1)
         notifyChanged()
     }
 
     /**
-     * Drops the ranking while leaving [buffer] alone.
+     * Drops the ranking, and any search on its way, while leaving [buffer] alone.
      *
      * The buffer and the editor's composing region are two views of the same text, so
      * forgetting the candidates must never mean forgetting what the user typed.
      */
-    private fun clearRanking() {
+    private fun clearRanking(notify: Boolean = true) {
+        pending?.cancel(false)
+        pending = null
         candidates = emptyList()
         total = 0
         selectedIndex = -1
-        notifyChanged()
+        if (notify) notifyChanged()
     }
 
     private fun notifyChanged() = onChange?.invoke()
@@ -474,7 +561,7 @@ class PinyinDuckSession(
          */
         const val FETCH_LIMIT = 500
 
-        /** Longest composition held before a keystroke force-commits the top candidate. */
-        const val MAX_BUFFER_LENGTH = 20
+        /** Longest composition held; a key that would make it longer is ignored. */
+        const val MAX_BUFFER_LENGTH = 60
     }
 }

@@ -192,9 +192,7 @@ class SentenceCardDeviceTest {
          *
          * The strip slot checks' long input (`woxianghekafeiv`, 我想喝咖啡 then "ü") fits its four blocks on one
          * row of the card on the `pixel6api36` managed device (1080 px wide), using little more
-         * than half of it, so it cannot show the card wrapping; and a longer sentence such as
-         * 我想喝咖啡也不想喝水 runs past the 20 letters the keyboard composes at most
-         * (`MAX_BUFFER_LENGTH`). This input is 19 letters.
+         * than half of it, so it cannot show the card wrapping. This input is 19 letters.
          */
         const val INPUT = "woaichiyebuxianghev"
 

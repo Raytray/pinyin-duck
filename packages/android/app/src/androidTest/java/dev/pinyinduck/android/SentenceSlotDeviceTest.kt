@@ -94,6 +94,8 @@ class SentenceSlotDeviceTest {
 
         keyboard.type(WORDS_ONLY)
         keyboard.waitForText(WORDS_ONLY_FIRST, "Wrong state for \"$WORDS_ONLY\": no $WORDS_ONLY_FIRST candidate in the strip")
+        // A prefix has a Sentence candidate, listed until the whole input's search lands (#165).
+        keyboard.assertTagGoes(SENTENCE_SLOT_TAG, "typing \"$WORDS_ONLY\"")
         // The Sentence candidate can arrive after the words, so its absence has to hold a while.
         keyboard.assertTagStaysAway(SENTENCE_SLOT_TAG, "Wrong state for \"$WORDS_ONLY\": expected only word candidates")
         assertSameTopAndHeight(before, keyboardBounds("composing \"$WORDS_ONLY\""))

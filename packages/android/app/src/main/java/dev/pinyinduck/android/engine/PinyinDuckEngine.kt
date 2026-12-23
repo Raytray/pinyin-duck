@@ -19,9 +19,9 @@ import java.util.PriorityQueue
  * Hanzi as a word candidate is dropped, the word winning.
  *
  * The only difference from the TypeScript is that page reads are synchronous, because the
- * asset is mmap'd. That is what turns an async web search into a sub-millisecond call
- * that is safe to run directly inside `onKeyDown`, with no queue and no ordering hazard
- * between a keystroke and the candidates it expects to see.
+ * asset is mmap'd. A broad or long query still takes tens of milliseconds on a phone, so the
+ * session runs searches off the main thread. [search] and [alternativesForSpan] may run on two
+ * threads at once.
  */
 class PinyinDuckEngine(
     private val dictionary: BTreeDictionary,

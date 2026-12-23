@@ -25,6 +25,9 @@ interface TextSink {
      */
     fun finishComposingText()
 
+    /** Up to [length] characters before the cursor as the editor has them now, or null if it cannot say. */
+    fun textBeforeCursor(length: Int): CharSequence?
+
     /** Inserts text at the cursor, finalising any composing region. */
     fun commitText(text: String)
 

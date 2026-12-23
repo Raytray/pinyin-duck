@@ -2,7 +2,10 @@ package dev.pinyinduck.android.ime
 
 import android.os.Looper
 import android.text.InputType
+import android.view.HapticFeedbackConstants
 import android.view.KeyEvent
+import android.view.View
+import android.view.inputmethod.BaseInputConnection
 import android.view.inputmethod.EditorInfo
 import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.Lifecycle
@@ -70,6 +73,8 @@ class PinyinDuckImeServiceTest {
     @Before
     fun setUp() {
         controller = Robolectric.buildService(PinyinDuckImeService::class.java)
+        // Searches run in place, except where a test is about the background thread.
+        controller.get().newSearchWorker = { null }
         controller.get().openDictionary = { assets ->
             loadStarted.countDown()
             try {
@@ -238,6 +243,58 @@ class PinyinDuckImeServiceTest {
     }
 
     @Test
+    fun withNothingComposedArrowsAndEscapeReachTheApp() {
+        // #154: consuming these left a hardware keyboard unable to move or select in the field.
+        awaitDictionary()
+
+        for (keyCode in listOf(
+            KeyEvent.KEYCODE_DPAD_LEFT,
+            KeyEvent.KEYCODE_DPAD_RIGHT,
+            KeyEvent.KEYCODE_DPAD_UP,
+            KeyEvent.KEYCODE_DPAD_DOWN,
+            KeyEvent.KEYCODE_ESCAPE,
+        )) {
+            for (meta in listOf(0, KeyEvent.META_SHIFT_ON)) {
+                assertFalse("key code $keyCode down was consumed", service.onKeyDown(keyCode, held(keyCode, meta)))
+                assertFalse("key code $keyCode up was consumed", service.onKeyUp(keyCode, held(keyCode, meta)))
+            }
+        }
+    }
+
+    @Test
+    fun ctrlAltAndMetaCombinationsReachTheAppWhileComposing() {
+        awaitDictionary()
+        type("ni")
+        val selected = service.uiState.selectedIndex
+
+        for (meta in listOf(KeyEvent.META_CTRL_ON, KeyEvent.META_ALT_ON, KeyEvent.META_META_ON)) {
+            for (keyCode in listOf(KeyEvent.KEYCODE_DPAD_RIGHT, KeyEvent.KEYCODE_SPACE, KeyEvent.KEYCODE_ESCAPE)) {
+                assertFalse("meta $meta + key code $keyCode down", service.onKeyDown(keyCode, held(keyCode, meta)))
+                assertFalse("meta $meta + key code $keyCode up", service.onKeyUp(keyCode, held(keyCode, meta)))
+            }
+        }
+
+        assertEquals("ni", service.uiState.buffer)
+        assertEquals(selected, service.uiState.selectedIndex)
+    }
+
+    @Test
+    fun aHeldEscapeThatEndsUpInTheAppIsReleasedThereToo() {
+        // The first press closes the bubble, the repeats cancel and then reach the app, so the
+        // release must not be swallowed for the bubble's sake.
+        awaitDictionary()
+        type("ni")
+        service.callbacks().onShowDetail(shown(0))
+        val escape = held(KeyEvent.KEYCODE_ESCAPE, 0)
+
+        assertTrue(service.onKeyDown(KeyEvent.KEYCODE_ESCAPE, escape))
+        assertTrue(service.onKeyDown(KeyEvent.KEYCODE_ESCAPE, escape))
+        assertFalse(service.onKeyDown(KeyEvent.KEYCODE_ESCAPE, escape))
+
+        assertFalse("the release of a key the app was given was swallowed", service.onKeyUp(KeyEvent.KEYCODE_ESCAPE, escape))
+    }
+
+    @Test
     fun aShiftedLetterStillTypesALowerCasePinyinLetter() {
         awaitDictionary()
 
@@ -396,7 +453,7 @@ class PinyinDuckImeServiceTest {
         type("ni")
         assertTrue(service.uiState.candidates.isNotEmpty())
 
-        keys.onSelectCandidate(0)
+        keys.onSelectCandidate(shown(0))
 
         // The pinyin in the editor is replaced by the characters, so the strip empties. The
         // text itself is written through the editor connection, which is null under
@@ -414,8 +471,7 @@ class PinyinDuckImeServiceTest {
         val keys = service.callbacks()
         type("ni")
 
-        keys.onSelectCandidate(9999)
-        keys.onSelectCandidate(-1)
+        keys.onSelectCandidate(notOffered())
 
         assertEquals("ni", service.uiState.buffer)
     }
@@ -533,7 +589,7 @@ class PinyinDuckImeServiceTest {
         // may leave a half-applied key behind for the next one to build on.
         val keys = service.callbacks()
 
-        keys.onSelectCandidate(0)
+        keys.onSelectCandidate(notOffered())
         keys.onClear()
         keys.onToggleExpanded()
 
@@ -564,6 +620,160 @@ class PinyinDuckImeServiceTest {
         awaitDictionary()
 
         assertEquals(ScriptType.TRADITIONAL, service.uiState.script)
+    }
+
+    @Test
+    fun aKeyIgnoredAtTheLengthLimitBuzzes() {
+        awaitDictionary()
+        val view = service.onCreateInputView()
+        val keys = service.callbacks()
+        repeat(PinyinDuckSession.MAX_BUFFER_LENGTH) { keys.onKey(KeyAction.Letter('a')) }
+        assertEquals(-1, shadowOf(view).lastHapticFeedbackPerformed())
+
+        keys.onKey(KeyAction.Letter('a'))
+
+        assertEquals(HapticFeedbackConstants.REJECT, shadowOf(view).lastHapticFeedbackPerformed())
+        assertEquals(PinyinDuckSession.MAX_BUFFER_LENGTH, service.uiState.buffer.length)
+    }
+
+    @Test
+    fun theServiceSearchesOffTheMainThreadAndSpaceStillCommitsTheCurrentQuery() {
+        val background = backgroundKeyboard()
+        val keyboard = background.get()
+        val keys = keyboard.callbacks()
+
+        "ni".forEach { keys.onKey(KeyAction.Letter(it)) }
+
+        assertEquals("ni", keyboard.uiState.buffer)
+        // The looper is paused, so no result can have been delivered yet.
+        assertTrue(keyboard.uiState.searching)
+        assertTrue(keyboard.uiState.candidates.isEmpty())
+        land(keyboard)
+        assertEquals(
+            "你",
+            keyboard.uiState.candidates
+                .first()
+                .hanzi,
+        )
+
+        "hao".forEach { keys.onKey(KeyAction.Letter(it)) }
+        keys.onKey(KeyAction.Space)
+
+        // Acting on the list still shown, `ni`'s, would have left `hao` composing.
+        assertEquals("", keyboard.uiState.buffer)
+        background.destroy()
+    }
+
+    // --- the app changes the text under a composition ------------------------------
+
+    /** A field that keeps its own text and composing span, as a `TextView`'s connection does. */
+    private fun startField(): BaseInputConnection {
+        val field = BaseInputConnection(View(service), true)
+        service.onCreateInputMethodInterface().startInput(field, EditorInfo())
+        return field
+    }
+
+    @Test
+    fun textTheAppDeletesUnderACompositionDoesNotComeBack() {
+        // Ctrl+Backspace is the app's (#154), and it takes the composing text with it.
+        awaitDictionary()
+        val field = startField()
+        type("nihao")
+        field.editable!!.clear()
+
+        service.onUpdateSelection(5, 5, 0, 0, -1, -1)
+        type("n")
+
+        assertEquals("n", field.editable.toString())
+        assertEquals("n", service.uiState.buffer)
+    }
+
+    @Test
+    fun altThatTypesAToneDigitOrApostropheStillReachesTheComposition() {
+        awaitDictionary()
+        type("xi")
+
+        assertTrue(service.onKeyDown(KeyEvent.KEYCODE_J, alted(KeyEvent.KEYCODE_J, base = 'j', typed = '\'')))
+        type("an")
+        assertTrue(service.onKeyDown(KeyEvent.KEYCODE_R, alted(KeyEvent.KEYCODE_R, base = 'r', typed = '1')))
+
+        assertEquals("xi'an1", service.uiState.buffer)
+    }
+
+    @Test
+    fun altWithNoCharacterOfItsOwnIsTheApps() {
+        awaitDictionary()
+        type("ni")
+
+        assertFalse(service.onKeyDown(KeyEvent.KEYCODE_J, alted(KeyEvent.KEYCODE_J, base = 'j', typed = 'j')))
+        assertFalse(service.onKeyDown(KeyEvent.KEYCODE_J, alted(KeyEvent.KEYCODE_J, base = 'j', typed = 0.toChar())))
+
+        assertEquals("ni", service.uiState.buffer)
+    }
+
+    /** A key pressed with AltGr, which types [typed] where the unmodified key types [base]. */
+    private fun alted(
+        keyCode: Int,
+        base: Char,
+        typed: Char,
+    ) = object : KeyEvent(0L, 0L, ACTION_DOWN, keyCode, 0, META_ALT_ON or META_ALT_RIGHT_ON) {
+        override fun getUnicodeChar(): Int = typed.code
+
+        override fun getUnicodeChar(metaState: Int): Int = if (metaState and META_ALT_MASK != 0) typed.code else base.code
+    }
+
+    // --- searching in the background ----------------------------------------------
+
+    /** A keyboard searching on its own thread, loaded; [land] waits for the search in flight. */
+    private fun backgroundKeyboard(): ServiceController<PinyinDuckImeService> {
+        val background = Robolectric.buildService(PinyinDuckImeService::class.java).create()
+        land(background.get())
+        return background
+    }
+
+    private fun land(keyboard: PinyinDuckImeService) {
+        val main = shadowOf(Looper.getMainLooper())
+        val deadline = System.nanoTime() + GATE_TIMEOUT_SECONDS * 1_000_000_000L
+        while ((keyboard.uiState.loading || keyboard.uiState.searching) && System.nanoTime() < deadline) {
+            main.idle()
+            Thread.sleep(5)
+        }
+        main.idle()
+    }
+
+    @Test
+    fun aDetailOpenedFromTheListStillShownStaysOpenWhenTheResultLands() {
+        val background = backgroundKeyboard()
+        val keyboard = background.get()
+        val keys = keyboard.callbacks()
+        keys.onKey(KeyAction.Letter('n'))
+        keys.onKey(KeyAction.Letter('i'))
+        land(keyboard)
+
+        keys.onKey(KeyAction.Letter('3'))
+        keys.onShowDetail(shown(0, keyboard))
+        land(keyboard)
+
+        assertTrue("the bubble closed by itself", keyboard.uiState.detailOpen)
+        background.destroy()
+    }
+
+    @Test
+    fun aTapAfterTheListWasReplacedCommitsWhatWasUnderTheFinger() {
+        val background = backgroundKeyboard()
+        val keyboard = background.get()
+        val keys = keyboard.callbacks()
+        keys.onKey(KeyAction.Letter('n'))
+        keys.onKey(KeyAction.Letter('i'))
+        land(keyboard)
+        val ni = keyboard.uiState.candidates.first { it.hanzi == "你" }
+        "hao".forEach { keys.onKey(KeyAction.Letter(it)) }
+        land(keyboard)
+
+        keys.onSelectCandidate(ni)
+
+        assertEquals("hao", keyboard.uiState.buffer)
+        background.destroy()
     }
 
     // --- input lifecycle --------------------------------------------------------
@@ -850,6 +1060,12 @@ class PinyinDuckImeServiceTest {
         override fun getUnicodeChar(metaState: Int): Int = unicode.code
     }
 
+    /** A press of [keyCode] with the modifiers in [meta] held. */
+    private fun held(
+        keyCode: Int,
+        meta: Int,
+    ) = KeyEvent(0L, 0L, KeyEvent.ACTION_DOWN, keyCode, 0, meta)
+
     /**
      * Waits for the background dictionary load and drains the main looper.
      *
@@ -871,6 +1087,20 @@ class PinyinDuckImeServiceTest {
             service.uiState.loading,
         )
     }
+
+    /** The candidate at [index] of the list on screen, which is what a tap hands back. */
+    private fun shown(
+        index: Int,
+        keyboard: PinyinDuckImeService = service,
+    ) = keyboard.uiState.candidates[index]
+
+    /** A candidate the list on screen does not hold, as one from an earlier list may be. */
+    private fun notOffered() =
+        TestDictionary.engine
+            .search("ni")
+            .candidates
+            .first()
+            .copy(hanzi = "无此词")
 
     private companion object {
         /** Generous: only reached if a test forgets to release the gate or the load hangs. */

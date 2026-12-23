@@ -22,6 +22,8 @@ data class KeyboardUiState(
     val dictionaryEntries: Int = 0,
     /** The pinyin being composed, which is also what is in the editor. */
     val buffer: String = "",
+    /** Whether the search for [buffer] is still running, so no candidates does not mean no match. */
+    val searching: Boolean = false,
     val candidates: List<Candidate> = emptyList(),
     val total: Int = 0,
     val selectedIndex: Int = -1,

@@ -11,6 +11,10 @@ package dev.pinyinduck.android.engine
  * Opening reads only the 28-byte header and the page directory. Everything afterwards is
  * one root-to-leaf descent plus a bounded forward scan, held down to a fixed byte budget
  * by an LRU page cache.
+ *
+ * Safe to read from two threads at once: the page cache is the only thing a read changes, and
+ * it is locked around each lookup and insert. A page is decoded outside the lock, so neither
+ * thread waits for the other's search.
  */
 class BTreeDictionary private constructor(
     private val source: PageSource,
@@ -100,8 +104,10 @@ class BTreeDictionary private constructor(
 
     /** Drops every cached page. The dictionary stays open and readable. */
     fun clearCache() {
-        cache.clear()
-        cacheBytes = 0
+        synchronized(cache) {
+            cache.clear()
+            cacheBytes = 0
+        }
     }
 
     private fun findLeaf(key: String): LeafPage {
@@ -135,7 +141,7 @@ class BTreeDictionary private constructor(
     }
 
     private fun readPage(id: Int): BTreePage {
-        cache[id]?.let { return it.page }
+        synchronized(cache) { cache[id] }?.let { return it.page }
 
         val location =
             directory.getOrNull(id)
@@ -159,11 +165,14 @@ class BTreeDictionary private constructor(
         page: BTreePage,
         bytes: Int,
     ) {
-        cache[id] = CacheSlot(page, bytes)
-        cacheBytes += bytes
-        while (cacheBytes > pageCacheBytes && cache.size > 1) {
-            val oldest = cache.keys.first()
-            cacheBytes -= cache.remove(oldest)!!.bytes
+        synchronized(cache) {
+            // The other thread may have decoded the same page meanwhile.
+            cache.put(id, CacheSlot(page, bytes))?.let { cacheBytes -= it.bytes }
+            cacheBytes += bytes
+            while (cacheBytes > pageCacheBytes && cache.size > 1) {
+                val oldest = cache.keys.first()
+                cacheBytes -= cache.remove(oldest)!!.bytes
+            }
         }
     }
 

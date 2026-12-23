@@ -36,7 +36,7 @@ class KeyRoutingTest {
 
     @Test
     fun escapeCancelsTheComposition() {
-        assertEquals(KeyRouting.Outcome.Cancel, KeyRouting.route(KeyEvent.KEYCODE_ESCAPE))
+        assertEquals(KeyRouting.Outcome.Cancel, KeyRouting.route(KeyEvent.KEYCODE_ESCAPE, composing = true))
     }
 
     @Test
@@ -47,10 +47,54 @@ class KeyRoutingTest {
 
     @Test
     fun theArrowKeysMoveTheSelection() {
-        assertEquals(KeyRouting.Outcome.Move(-1), KeyRouting.route(KeyEvent.KEYCODE_DPAD_LEFT))
-        assertEquals(KeyRouting.Outcome.Move(1), KeyRouting.route(KeyEvent.KEYCODE_DPAD_RIGHT))
-        assertEquals(KeyRouting.Outcome.MoveByPage(-1), KeyRouting.route(KeyEvent.KEYCODE_DPAD_UP))
-        assertEquals(KeyRouting.Outcome.MoveByPage(1), KeyRouting.route(KeyEvent.KEYCODE_DPAD_DOWN))
+        assertEquals(KeyRouting.Outcome.Move(-1), KeyRouting.route(KeyEvent.KEYCODE_DPAD_LEFT, composing = true))
+        assertEquals(KeyRouting.Outcome.Move(1), KeyRouting.route(KeyEvent.KEYCODE_DPAD_RIGHT, composing = true))
+        assertEquals(KeyRouting.Outcome.MoveByPage(-1), KeyRouting.route(KeyEvent.KEYCODE_DPAD_UP, composing = true))
+        assertEquals(KeyRouting.Outcome.MoveByPage(1), KeyRouting.route(KeyEvent.KEYCODE_DPAD_DOWN, composing = true))
+    }
+
+    @Test
+    fun withNothingComposedTheArrowsAndEscapeAreLeftToTheApp() {
+        // #154: there are no candidates to move through, so the app's cursor keys and Esc are its own.
+        for (keyCode in CURSOR_KEYS + KeyEvent.KEYCODE_ESCAPE) {
+            assertNull("key code $keyCode was consumed", KeyRouting.route(keyCode, composing = false))
+            assertNull("Shift + key code $keyCode was consumed", KeyRouting.route(keyCode, shift = true, composing = false))
+        }
+    }
+
+    @Test
+    fun anOpenBubbleOrMenuStillTakesEscapeWithNothingComposed() {
+        assertEquals(KeyRouting.Outcome.CloseDetail, KeyRouting.route(KeyEvent.KEYCODE_ESCAPE, detailOpen = true))
+        assertEquals(KeyRouting.Outcome.CloseWordMenu, KeyRouting.route(KeyEvent.KEYCODE_ESCAPE, wordMenuOpen = true))
+        for (keyCode in CURSOR_KEYS) {
+            assertTrue(KeyRouting.route(keyCode, detailOpen = true) != null)
+            assertTrue(KeyRouting.route(keyCode, wordMenuOpen = true) != null)
+        }
+    }
+
+    @Test
+    fun aKeyWithCtrlAltOrMetaIsAlwaysTheApps() {
+        // Ctrl+arrow moves by word, Ctrl+Space switches language, Ctrl+A selects all.
+        val keys = CURSOR_KEYS + listOf(KeyEvent.KEYCODE_ESCAPE, KeyEvent.KEYCODE_SPACE, KeyEvent.KEYCODE_DEL, KeyEvent.KEYCODE_ENTER)
+        for (composing in listOf(false, true)) {
+            for (keyCode in keys) {
+                assertNull("key code $keyCode was consumed", KeyRouting.route(keyCode, composing = composing, modified = true))
+            }
+            assertNull(KeyRouting.route(KeyEvent.KEYCODE_A, 'a', composing = composing, modified = true))
+        }
+    }
+
+    @Test
+    fun altIsAShortcutOnlyWhenItDoesNotTypeAPinyinCharacter() {
+        for (typed in listOf('1', '\'', 'u')) {
+            assertFalse("AltGr typing $typed", KeyRouting.isShortcut(false, alt = true, typed = typed, withoutAlt = 'j'))
+        }
+        for (typed in listOf(0.toChar(), 'j', '@')) {
+            assertTrue("Alt typing ${typed.code}", KeyRouting.isShortcut(false, alt = true, typed = typed, withoutAlt = 'j'))
+        }
+        assertTrue(KeyRouting.isShortcut(true, alt = true, typed = '1', withoutAlt = 'j'))
+        assertTrue(KeyRouting.isShortcut(true, alt = false, typed = 'a', withoutAlt = 'a'))
+        assertFalse(KeyRouting.isShortcut(false, alt = false, typed = 'a', withoutAlt = 'a'))
     }
 
     // --- while the Candidate detail bubble is open ---------------------------------
@@ -66,13 +110,19 @@ class KeyRoutingTest {
     @Test
     fun withTheDetailClosedBackIsStillTheSystemsAndEscapeStillCancels() {
         assertNull(KeyRouting.route(KeyEvent.KEYCODE_BACK, detailOpen = false))
-        assertEquals(KeyRouting.Outcome.Cancel, KeyRouting.route(KeyEvent.KEYCODE_ESCAPE, detailOpen = false))
+        assertEquals(
+            KeyRouting.Outcome.Cancel,
+            KeyRouting.route(KeyEvent.KEYCODE_ESCAPE, detailOpen = false, composing = true),
+        )
     }
 
     @Test
     fun otherKeysRouteTheSameWhileTheDetailIsOpen() {
         for (keyCode in listOf(KeyEvent.KEYCODE_SPACE, KeyEvent.KEYCODE_DEL, KeyEvent.KEYCODE_ENTER, KeyEvent.KEYCODE_DPAD_LEFT)) {
-            assertEquals(KeyRouting.route(keyCode), KeyRouting.route(keyCode, detailOpen = true))
+            assertEquals(
+                KeyRouting.route(keyCode, composing = true),
+                KeyRouting.route(keyCode, detailOpen = true, composing = true),
+            )
         }
         assertEquals(KeyRouting.route(KeyEvent.KEYCODE_A, 'a'), KeyRouting.route(KeyEvent.KEYCODE_A, 'a', detailOpen = true))
         assertNull(KeyRouting.route(KeyEvent.KEYCODE_VOLUME_UP, detailOpen = true))
@@ -230,6 +280,15 @@ class KeyRoutingTest {
     }
 
     private companion object {
+        /** The hardware arrow keys. */
+        val CURSOR_KEYS =
+            listOf(
+                KeyEvent.KEYCODE_DPAD_LEFT,
+                KeyEvent.KEYCODE_DPAD_RIGHT,
+                KeyEvent.KEYCODE_DPAD_UP,
+                KeyEvent.KEYCODE_DPAD_DOWN,
+            )
+
         /** A key code that is not one the keyboard handles. */
         const val KEYCODE_UNKNOWN = KeyEvent.KEYCODE_BUTTON_A
     }

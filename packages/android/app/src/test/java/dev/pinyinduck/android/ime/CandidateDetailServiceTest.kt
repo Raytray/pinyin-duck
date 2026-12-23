@@ -38,6 +38,8 @@ class CandidateDetailServiceTest {
     @Before
     fun setUp() {
         controller = Robolectric.buildService(PinyinDuckImeService::class.java)
+        // These are about what is offered, so searches run in place.
+        controller.get().newSearchWorker = { null }
         controller.get().openDictionary = { DictionaryLoader.openFromAssets(it) }
         controller.create()
         awaitDictionary()
@@ -55,7 +57,7 @@ class CandidateDetailServiceTest {
         type("mao")
         val cat = indexOf("猫")
 
-        service.callbacks().onShowDetail(cat)
+        service.callbacks().onShowDetail(shown(cat))
 
         val detail = assertNotNull(service.uiState.detail)
         assertEquals(cat, detail.index)
@@ -70,7 +72,7 @@ class CandidateDetailServiceTest {
         type("woxianghekafei")
         val sentence = service.uiState.candidates.indexOfFirst { it.words != null }
 
-        service.callbacks().onShowDetail(sentence)
+        service.callbacks().onShowDetail(shown(sentence))
 
         val detail = assertNotNull(service.uiState.detail)
         val words = detail.candidate.words!!
@@ -86,7 +88,7 @@ class CandidateDetailServiceTest {
         type("woxianghekafei")
         val sentence = service.uiState.candidates.indexOfFirst { it.words != null }
 
-        service.callbacks().onShowWordDetail(sentence, 2)
+        service.callbacks().onShowWordDetail(shown(sentence), 2)
 
         val detail = assertNotNull(service.uiState.detail)
         assertEquals(sentence, detail.index)
@@ -98,7 +100,7 @@ class CandidateDetailServiceTest {
     fun aDetailOpenedForAnIndexWithNoCandidateIsIgnored() {
         type("mao")
 
-        service.callbacks().onShowDetail(service.uiState.candidates.size)
+        service.callbacks().onShowDetail(notOffered())
 
         assertFalse(service.uiState.detailOpen)
     }
@@ -108,7 +110,7 @@ class CandidateDetailServiceTest {
     @Test
     fun aLetterThatChangesTheCompositionClosesTheDetail() {
         type("mao")
-        service.callbacks().onShowDetail(0)
+        service.callbacks().onShowDetail(shown(0))
 
         service.callbacks().onKey(KeyAction.Letter('z'))
 
@@ -119,7 +121,7 @@ class CandidateDetailServiceTest {
     @Test
     fun backspaceClosesTheDetail() {
         type("mao")
-        service.callbacks().onShowDetail(0)
+        service.callbacks().onShowDetail(shown(0))
 
         service.callbacks().onKey(KeyAction.Backspace)
 
@@ -131,7 +133,7 @@ class CandidateDetailServiceTest {
         // On Android 1-5 are tone numbers while composing (PinyinDuckSession.typeDigit), so a
         // digit changes the composition rather than committing a candidate.
         type("mao")
-        service.callbacks().onShowDetail(0)
+        service.callbacks().onShowDetail(shown(0))
 
         service.onKeyDown(KeyEvent.KEYCODE_1, keyEvent(KeyEvent.KEYCODE_1, '1'))
 
@@ -142,7 +144,7 @@ class CandidateDetailServiceTest {
     @Test
     fun spaceCommitsAndClosesTheDetail() {
         type("mao")
-        service.callbacks().onShowDetail(0)
+        service.callbacks().onShowDetail(shown(0))
 
         service.onKeyDown(KeyEvent.KEYCODE_SPACE, keyEvent(KeyEvent.KEYCODE_SPACE, ' '))
 
@@ -153,9 +155,9 @@ class CandidateDetailServiceTest {
     @Test
     fun tappingAStripCandidateCommitsItAndClosesTheDetail() {
         type("mao")
-        service.callbacks().onShowDetail(0)
+        service.callbacks().onShowDetail(shown(0))
 
-        service.callbacks().onSelectCandidate(1)
+        service.callbacks().onSelectCandidate(shown(1))
 
         assertFalse(service.uiState.detailOpen)
         assertEquals("", service.uiState.buffer)
@@ -164,11 +166,11 @@ class CandidateDetailServiceTest {
     @Test
     fun longPressingAnotherCandidateSwitchesTheDetailToIt() {
         type("mao")
-        service.callbacks().onShowDetail(0)
+        service.callbacks().onShowDetail(shown(0))
         val cat = indexOf("猫")
         val other = if (cat == 1) 2 else 1
 
-        service.callbacks().onShowDetail(other)
+        service.callbacks().onShowDetail(shown(other))
 
         assertEquals(other, service.uiState.detail?.index)
         assertEquals(service.uiState.candidates[other], service.uiState.detail?.candidate)
@@ -177,7 +179,7 @@ class CandidateDetailServiceTest {
     @Test
     fun clearingTheCompositionClosesTheDetail() {
         type("mao")
-        service.callbacks().onShowDetail(0)
+        service.callbacks().onShowDetail(shown(0))
 
         service.callbacks().onClear()
 
@@ -187,7 +189,7 @@ class CandidateDetailServiceTest {
     @Test
     fun switchingScriptClosesTheDetailRatherThanShowingTheOldScript() {
         type("mao")
-        service.callbacks().onShowDetail(0)
+        service.callbacks().onShowDetail(shown(0))
 
         service.callbacks().onToggleScript()
 
@@ -198,7 +200,7 @@ class CandidateDetailServiceTest {
     fun openingTheExpandedListClosesTheStripsDetail() {
         // The strip candidate it was anchored to is no longer on screen.
         type("mao")
-        service.callbacks().onShowDetail(0)
+        service.callbacks().onShowDetail(shown(0))
 
         service.callbacks().onToggleExpanded()
 
@@ -208,7 +210,7 @@ class CandidateDetailServiceTest {
     @Test
     fun keysThatLeaveTheCompositionAloneKeepTheDetailOpen() {
         type("mao")
-        service.callbacks().onShowDetail(0)
+        service.callbacks().onShowDetail(shown(0))
 
         service.callbacks().onKey(KeyAction.Shift)
         service.callbacks().onKey(KeyAction.SwitchTo(KeyLayout.NUMBERS))
@@ -222,7 +224,7 @@ class CandidateDetailServiceTest {
     @Test
     fun hidingTheKeyboardClosesTheDetailAndShowingItAgainDoesNotReopenIt() {
         type("mao")
-        service.callbacks().onShowDetail(0)
+        service.callbacks().onShowDetail(shown(0))
 
         service.onFinishInputView(true)
         service.onWindowHidden()
@@ -237,7 +239,7 @@ class CandidateDetailServiceTest {
         // Belt and braces next to onFinishInputView: the window can be hidden without the input
         // view finishing, e.g. when the user dismisses the keyboard from the navigation bar.
         type("mao")
-        service.callbacks().onShowDetail(0)
+        service.callbacks().onShowDetail(shown(0))
 
         service.onWindowHidden()
 
@@ -247,7 +249,7 @@ class CandidateDetailServiceTest {
     @Test
     fun finishingTheInputClosesTheDetail() {
         type("mao")
-        service.callbacks().onShowDetail(0)
+        service.callbacks().onShowDetail(shown(0))
 
         service.onFinishInput()
 
@@ -257,7 +259,7 @@ class CandidateDetailServiceTest {
     @Test
     fun aNewFieldClosesTheDetail() {
         type("mao")
-        service.callbacks().onShowDetail(0)
+        service.callbacks().onShowDetail(shown(0))
 
         service.onStartInput(EditorInfo(), false)
 
@@ -267,7 +269,7 @@ class CandidateDetailServiceTest {
     @Test
     fun turningTheDeviceClosesTheDetail() {
         type("mao")
-        service.callbacks().onShowDetail(0)
+        service.callbacks().onShowDetail(shown(0))
 
         val landscape = Configuration(service.resources.configuration).apply { orientation = Configuration.ORIENTATION_LANDSCAPE }
         service.onConfigurationChanged(landscape)
@@ -280,7 +282,7 @@ class CandidateDetailServiceTest {
     @Test
     fun backWhileTheDetailIsOpenIsConsumedAndOnlyClosesIt() {
         type("mao")
-        service.callbacks().onShowDetail(0)
+        service.callbacks().onShowDetail(shown(0))
 
         assertTrue("Back down was not consumed", service.onKeyDown(KeyEvent.KEYCODE_BACK, keyEvent(KeyEvent.KEYCODE_BACK)))
         assertTrue(
@@ -295,7 +297,7 @@ class CandidateDetailServiceTest {
     @Test
     fun aSecondBackIsLeftToTheSystem() {
         type("mao")
-        service.callbacks().onShowDetail(0)
+        service.callbacks().onShowDetail(shown(0))
         service.onKeyDown(KeyEvent.KEYCODE_BACK, keyEvent(KeyEvent.KEYCODE_BACK))
         service.onKeyUp(KeyEvent.KEYCODE_BACK, keyEvent(KeyEvent.KEYCODE_BACK, action = KeyEvent.ACTION_UP))
 
@@ -308,7 +310,7 @@ class CandidateDetailServiceTest {
     @Test
     fun escapeWhileTheDetailIsOpenOnlyClosesItAndASecondEscapeCancels() {
         type("mao")
-        service.callbacks().onShowDetail(0)
+        service.callbacks().onShowDetail(shown(0))
 
         assertTrue(service.onKeyDown(KeyEvent.KEYCODE_ESCAPE, keyEvent(KeyEvent.KEYCODE_ESCAPE)))
         assertFalse(service.uiState.detailOpen)
@@ -326,7 +328,7 @@ class CandidateDetailServiceTest {
         service.callbacks().onToggleExpanded()
         val cat = indexOf("猫")
 
-        service.callbacks().onShowDetail(cat)
+        service.callbacks().onShowDetail(shown(cat))
 
         assertEquals(cat, service.uiState.detail?.index)
         assertTrue("the list closed under the bubble", service.uiState.expanded)
@@ -336,9 +338,9 @@ class CandidateDetailServiceTest {
     fun longPressingAnotherCardSwitchesTheDetailAndTheListStaysOpen() {
         type("mao")
         service.callbacks().onToggleExpanded()
-        service.callbacks().onShowDetail(0)
+        service.callbacks().onShowDetail(shown(0))
 
-        service.callbacks().onShowDetail(3)
+        service.callbacks().onShowDetail(shown(3))
 
         assertEquals(service.uiState.candidates[3], service.uiState.detail?.candidate)
         assertTrue(service.uiState.expanded)
@@ -348,9 +350,9 @@ class CandidateDetailServiceTest {
     fun tappingACardCommitsItAndClosesTheDetail() {
         type("mao")
         service.callbacks().onToggleExpanded()
-        service.callbacks().onShowDetail(0)
+        service.callbacks().onShowDetail(shown(0))
 
-        service.callbacks().onSelectCandidate(2)
+        service.callbacks().onSelectCandidate(shown(2))
 
         assertFalse(service.uiState.detailOpen)
         assertEquals("", service.uiState.buffer)
@@ -360,7 +362,7 @@ class CandidateDetailServiceTest {
     fun backClosesOnlyTheDetailAndLeavesTheListOpen() {
         type("mao")
         service.callbacks().onToggleExpanded()
-        service.callbacks().onShowDetail(0)
+        service.callbacks().onShowDetail(shown(0))
 
         assertTrue(service.onKeyDown(KeyEvent.KEYCODE_BACK, keyEvent(KeyEvent.KEYCODE_BACK)))
         assertTrue(service.onKeyUp(KeyEvent.KEYCODE_BACK, keyEvent(KeyEvent.KEYCODE_BACK, action = KeyEvent.ACTION_UP)))
@@ -374,7 +376,7 @@ class CandidateDetailServiceTest {
     fun escapeClosesOnlyTheDetailAndLeavesTheListOpen() {
         type("mao")
         service.callbacks().onToggleExpanded()
-        service.callbacks().onShowDetail(0)
+        service.callbacks().onShowDetail(shown(0))
 
         assertTrue(service.onKeyDown(KeyEvent.KEYCODE_ESCAPE, keyEvent(KeyEvent.KEYCODE_ESCAPE)))
 
@@ -387,7 +389,7 @@ class CandidateDetailServiceTest {
     fun anOutsideTapClosesOnlyTheDetailAndLeavesTheListOpen() {
         type("mao")
         service.callbacks().onToggleExpanded()
-        service.callbacks().onShowDetail(0)
+        service.callbacks().onShowDetail(shown(0))
 
         service.callbacks().onCloseDetail()
 
@@ -400,7 +402,7 @@ class CandidateDetailServiceTest {
         // The card it was anchored to is no longer on screen.
         type("mao")
         service.callbacks().onToggleExpanded()
-        service.callbacks().onShowDetail(0)
+        service.callbacks().onShowDetail(shown(0))
 
         service.callbacks().onToggleExpanded()
 
@@ -447,4 +449,13 @@ class CandidateDetailServiceTest {
         assertNotNull("expected a value", value)
         return value!!
     }
+
+    /** The candidate at [index] of the list on screen, which is what a tap hands back. */
+    private fun shown(index: Int) = service.uiState.candidates[index]
+
+    /** A candidate the list on screen does not hold, as one from an earlier list may be. */
+    private fun notOffered() =
+        service.uiState.candidates
+            .first()
+            .copy(hanzi = "无此词")
 }

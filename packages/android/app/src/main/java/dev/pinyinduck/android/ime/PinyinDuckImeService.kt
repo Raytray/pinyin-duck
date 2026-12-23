@@ -3,8 +3,10 @@ package dev.pinyinduck.android.ime
 import android.content.res.AssetManager
 import android.content.res.Configuration
 import android.inputmethodservice.InputMethodService
+import android.os.Build
 import android.util.Log
 import android.view.Gravity
+import android.view.HapticFeedbackConstants
 import android.view.KeyEvent
 import android.view.View
 import android.view.ViewGroup
@@ -16,6 +18,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.LifecycleRegistry
@@ -42,6 +45,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import java.util.concurrent.ExecutorService
+import java.util.concurrent.Executors
 import kotlin.math.roundToInt
 
 private const val LOG_TAG = "PinyinDuckIme"
@@ -78,6 +83,16 @@ class PinyinDuckImeService :
     private val dictionaryScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     private var dictionary: OpenedDictionary? = null
+
+    /**
+     * Makes the thread candidate searches run on, or null to search in place, which is what
+     * the tests of everything else do. Set it before `create()`; it is read once, in [onCreate].
+     */
+    internal var newSearchWorker: () -> ExecutorService? = {
+        Executors.newSingleThreadExecutor { Thread(it, "PinyinDuckSearch") }
+    }
+
+    private var searchWorker: ExecutorService? = null
 
     /** The time [KeyAction.Shift] taps are measured against for the double tap; a test sets it. */
     internal var clock: () -> Long = { android.os.SystemClock.uptimeMillis() }
@@ -147,9 +162,12 @@ class PinyinDuckImeService :
         //
         // The session is a pure state machine and only the *engine* needs the dictionary, so
         // nothing is lost by starting without one. `onDictionaryReady` hands it over below.
+        searchWorker = newSearchWorker()
+        val threads = searchWorker?.let { SearchThreads(it, ContextCompat.getMainExecutor(this)) }
         session =
-            PinyinDuckSession(editor, settings.defaultScript).also {
+            PinyinDuckSession(editor, settings.defaultScript, threads).also {
                 it.onChange = ::syncFromSession
+                it.onLimitReached = ::signalInputLimit
             }
         // Seeds the script from the preference the session was just built with, so the
         // composition bar does not claim simplified until the first keystroke.
@@ -460,6 +478,10 @@ class PinyinDuckImeService :
         // Cancel before closing the dictionary, so a load that is still running cannot
         // finish afterwards and hand its result to a service that no longer exists.
         dictionaryScope.cancel()
+        // Drops a search on its way, so nothing reads the dictionary or reports back.
+        session?.onChange = null
+        session?.reset()
+        searchWorker?.shutdown()
         dictionary?.close()
         dictionary = null
         session = null
@@ -500,7 +522,9 @@ class PinyinDuckImeService :
                 shift = event.isShiftPressed,
                 detailOpen = uiState.detailOpen,
                 wordMenuOpen = uiState.wordMenu != null,
-            ) ?: return super.onKeyDown(keyCode, event)
+                composing = session.isComposing,
+                modified = isShortcut(event),
+            ) ?: return passOn(keyCode, event)
 
         when (outcome) {
             is KeyRouting.Outcome.Act -> handleKey(outcome.action)
@@ -519,6 +543,25 @@ class PinyinDuckImeService :
             }
         }
         return true
+    }
+
+    private fun isShortcut(event: KeyEvent) =
+        KeyRouting.isShortcut(
+            ctrlOrMeta = event.isCtrlPressed || event.isMetaPressed,
+            alt = event.isAltPressed,
+            typed = event.unicodeChar.toChar(),
+            withoutAlt = event.getUnicodeChar(event.metaState and KeyEvent.META_ALT_MASK.inv()).toChar(),
+        )
+
+    /** Leaves a press to the system. A key the app is given on the way down is its own on the way up. */
+    private fun passOn(
+        keyCode: Int,
+        event: KeyEvent,
+    ): Boolean {
+        val handled = super.onKeyDown(keyCode, event)
+        // Held Esc closes the bubble, cancels the composition, then reaches the app.
+        if (!handled && swallowKeyUp == keyCode) swallowKeyUp = null
+        return handled
     }
 
     /**
@@ -561,22 +604,24 @@ class PinyinDuckImeService :
             onToggleExpanded = ::toggleExpanded,
             onClear = { session?.cancelComposition() },
             onShowDetail = { openDetail(it) },
-            onShowWordDetail = { index, word -> openDetail(index, word) },
+            onShowWordDetail = { sentence, word -> openDetail(sentence, word) },
             onCloseDetail = ::closeDetail,
             onOpenWordMenu = ::toggleWordMenu,
             onSwapWord = { session?.fixWord(it) },
-            onCommitThrough = { index, word -> session?.commitThrough(index, word) },
+            onCommitThrough = { sentence, word -> session?.commitThrough(sentence, word) },
         )
 
     /**
-     * Opens the word menu for word [word] of the Sentence candidate at [index], or closes it
+     * Opens the word menu for word [word] of [sentence], or closes it
      * when it is already open there (#47). It and the Candidate detail share the space above
      * the keys' attention, so opening one closes the other.
      */
     private fun toggleWordMenu(
-        index: Int,
+        sentence: Candidate,
         word: Int,
     ) {
+        // Waits for a search on its way, so the menu opens on the list it will stay open over.
+        val index = session?.indexOfCurrent(sentence) ?: return
         val open = uiState.wordMenu
         if (open != null && open.index == index && open.word == word) {
             uiState = uiState.copy(wordMenu = null)
@@ -588,7 +633,7 @@ class PinyinDuckImeService :
     }
 
     /**
-     * Opens the Candidate detail bubble for the candidate at [index], or switches it there.
+     * Opens the Candidate detail bubble for [tapped], or switches it there.
      *
      * The detail is read here, on the main thread: [candidateDetail] touches only the mapped
      * pages of the candidate's own records, a few KB at most. A record that cannot be read
@@ -598,9 +643,11 @@ class PinyinDuckImeService :
      * (#46); [focusWord] is the word whose block was long-pressed, if one was.
      */
     private fun openDetail(
-        index: Int,
+        tapped: Candidate,
         focusWord: Int? = null,
     ) {
+        // Waits for a search on its way, whose result would otherwise close the bubble.
+        val index = session?.indexOfCurrent(tapped) ?: return
         val candidate = uiState.candidates.getOrNull(index) ?: return
         val words = candidate.words
         uiState =
@@ -670,6 +717,21 @@ class PinyinDuckImeService :
         }
     }
 
+    /**
+     * A buzz for a key ignored at the composition's length limit. It follows the device's touch
+     * feedback setting.
+     */
+    private fun signalInputLimit() {
+        val view = inputRoot ?: window?.window?.decorView ?: return
+        val reject =
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                HapticFeedbackConstants.REJECT
+            } else {
+                HapticFeedbackConstants.LONG_PRESS
+            }
+        view.performHapticFeedback(reject)
+    }
+
     private fun syncFromSession() {
         val session = session ?: return
         val previous = uiState
@@ -685,6 +747,7 @@ class PinyinDuckImeService :
         uiState =
             previous.copy(
                 buffer = session.buffer,
+                searching = session.isSearching,
                 candidates = session.candidates,
                 total = session.total,
                 selectedIndex = session.selectedIndex,
@@ -705,6 +768,8 @@ class PinyinDuckImeService :
         override fun finishComposingText() {
             currentInputConnection?.finishComposingText()
         }
+
+        override fun textBeforeCursor(length: Int): CharSequence? = currentInputConnection?.getTextBeforeCursor(length, 0)
 
         override fun commitText(text: String) {
             currentInputConnection?.commitText(text, 1)

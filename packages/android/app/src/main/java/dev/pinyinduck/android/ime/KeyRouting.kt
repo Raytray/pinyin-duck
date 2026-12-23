@@ -24,6 +24,16 @@ object KeyRouting {
      */
     const val PAGE_SIZE = 4
 
+    /** The keys that only mean something to the keyboard while it has a composition. */
+    private val IDLE_PASS_THROUGH =
+        setOf(
+            KeyEvent.KEYCODE_DPAD_LEFT,
+            KeyEvent.KEYCODE_DPAD_RIGHT,
+            KeyEvent.KEYCODE_DPAD_UP,
+            KeyEvent.KEYCODE_DPAD_DOWN,
+            KeyEvent.KEYCODE_ESCAPE,
+        )
+
     /** What the keyboard should do about a key, or `null` to let the system have it. */
     sealed interface Outcome {
         /** Act on the composition. */
@@ -60,6 +70,21 @@ object KeyRouting {
     }
 
     /**
+     * Whether a press is a shortcut, which belongs to the app.
+     *
+     * Ctrl and Meta always make one. Alt, which is also AltGr, does not when it is how the
+     * layout types a character pinyin uses: a tone digit or an apostrophe on a compact or
+     * non-US keyboard. [typed] is the event's character and [withoutAlt] what the same key
+     * types with Alt up.
+     */
+    fun isShortcut(
+        ctrlOrMeta: Boolean,
+        alt: Boolean,
+        typed: Char,
+        withoutAlt: Char,
+    ): Boolean = ctrlOrMeta || (alt && (typed == withoutAlt || unicodeAction(typed) == null))
+
+    /**
      * Classifies a key event.
      *
      * Returns `null` for anything the keyboard does not own, which the service must pass on
@@ -68,7 +93,8 @@ object KeyRouting {
      * [unicode] is `KeyEvent.getUnicodeChar()`; [shift] is that event's shift state, since a
      * shifted letter still types a pinyin letter. [detailOpen] is whether the Candidate detail
      * bubble is open, and [wordMenuOpen] whether a Sentence candidate's word menu is; they only
-     * change what Back and Esc mean.
+     * change what Back and Esc mean. [composing] is whether any pinyin is being composed, and
+     * [modified] whether Ctrl, Alt or Meta is held.
      */
     fun route(
         keyCode: Int,
@@ -76,10 +102,17 @@ object KeyRouting {
         shift: Boolean = false,
         detailOpen: Boolean = false,
         wordMenuOpen: Boolean = false,
+        composing: Boolean = false,
+        modified: Boolean = false,
     ): Outcome? =
         when {
+            // Shortcuts are the app's, composing or not: Ctrl+arrow by word, Ctrl+Space, Ctrl+A.
+            modified -> null
             wordMenuOpen && (keyCode == KeyEvent.KEYCODE_BACK || keyCode == KeyEvent.KEYCODE_ESCAPE) -> Outcome.CloseWordMenu
             detailOpen && (keyCode == KeyEvent.KEYCODE_BACK || keyCode == KeyEvent.KEYCODE_ESCAPE) -> Outcome.CloseDetail
+            // With no composition there are no candidates to move through or pinyin to cancel,
+            // so the cursor keys (Shift selects with them) and Esc belong to the field.
+            !composing && !detailOpen && !wordMenuOpen && keyCode in IDLE_PASS_THROUGH -> null
             else -> routeComposing(keyCode, unicode, shift)
         }
 

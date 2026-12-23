@@ -5,6 +5,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.semantics.SemanticsActions
 import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
@@ -18,13 +19,18 @@ import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
+import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.text.TextLayoutResult
+import androidx.compose.ui.text.style.TextOverflow
 import dev.pinyinduck.android.engine.Candidate
 import dev.pinyinduck.android.engine.ScriptType
 import dev.pinyinduck.android.ime.KeyboardUiState
 import dev.pinyinduck.android.ime.OpenDetail
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -46,6 +52,9 @@ class KeyboardTest {
 
     /** Records what the user tapped, so each control can be tied to the action it triggers. */
     private class Recorder {
+        /** The list on screen, which callbacks hand candidates back from. */
+        var shown: List<Candidate> = emptyList()
+
         val keys = mutableListOf<KeyAction>()
         val selected = mutableListOf<Int>()
         val highlighted = mutableListOf<Int>()
@@ -56,8 +65,8 @@ class KeyboardTest {
         fun callbacks() =
             KeyboardCallbacks(
                 onKey = { keys.add(it) },
-                onSelectCandidate = { selected.add(it) },
-                onHighlight = { highlighted.add(it) },
+                onSelectCandidate = { selected.add(shown.indexOf(it)) },
+                onHighlight = { highlighted.add(shown.indexOf(it)) },
                 onToggleScript = { scriptToggles++ },
                 onToggleExpanded = { expandedToggles++ },
                 onClear = { clears++ },
@@ -318,6 +327,55 @@ class KeyboardTest {
 
         compose.onAllNodesWithText("No match").assertCountEquals(0)
         compose.onNodeWithText("Loading", substring = true).assertIsDisplayed()
+    }
+
+    @Test
+    fun aStripWaitingOnItsSearchDoesNotClaimAMissedLookup() {
+        show(Recorder(), buffer = "ni", searching = true)
+
+        compose.onAllNodesWithText("No match").assertCountEquals(0)
+    }
+
+    @Test
+    fun aPressThatBeganOnAStripCandidateDoesNotFireOnTheOneThatReplacedIt() {
+        assertAReplacedCandidateDoesNotTakeThePress(expanded = false)
+    }
+
+    @Test
+    fun aPressThatBeganOnACardDoesNotFireOnTheOneThatReplacedIt() {
+        assertAReplacedCandidateDoesNotTakeThePress(expanded = true)
+    }
+
+    /** Puts a finger on 甲, has a search result put 丙 in its place, and lifts the finger. */
+    private fun assertAReplacedCandidateDoesNotTakeThePress(expanded: Boolean) {
+        val recorder = Recorder()
+        val before = listOf(candidate("甲", "jiǎ"), candidate("乙", "yǐ"))
+        var state by mutableStateOf(KeyboardUiState(buffer = "j", candidates = before, total = 2, expanded = expanded))
+        compose.setContent {
+            PinyinDuckTheme { PinyinDuckKeyboard(state = state, callbacks = recorder.callbacks()) }
+        }
+        val finger =
+            compose
+                .onNodeWithText("甲")
+                .fetchSemanticsNode()
+                .boundsInRoot.center
+        compose.onRoot().performTouchInput { down(finger) }
+
+        state = state.copy(candidates = listOf(candidate("丙", "bǐng"), candidate("丁", "dīng")))
+        compose.waitForIdle()
+        compose.onRoot().performTouchInput { up() }
+
+        assertTrue("a candidate that was never pressed was committed: ${recorder.selected}", recorder.selected.isEmpty())
+    }
+
+    @Test
+    fun aLongCompositionKeepsItsNewestLettersInTheBar() {
+        val pinyin = "woxianghekafeinixianghechamawomenyiqiqubamingtiantianqihenha"
+        show(Recorder(), buffer = pinyin)
+        val layouts = mutableListOf<TextLayoutResult>()
+        compose.onNodeWithText(pinyin).performSemanticsAction(SemanticsActions.GetTextLayoutResult) { it(layouts) }
+
+        assertEquals(TextOverflow.StartEllipsis, layouts.single().layoutInput.overflow)
     }
 
     @Test
@@ -699,7 +757,9 @@ class KeyboardTest {
         error: String? = null,
         entries: Int = 0,
         imeOptions: Int = 0,
+        searching: Boolean = false,
     ) {
+        recorder.shown = candidates
         compose.setContent {
             PinyinDuckTheme {
                 PinyinDuckKeyboard(
@@ -718,6 +778,7 @@ class KeyboardTest {
                             layout = layout,
                             expanded = expanded,
                             imeOptions = imeOptions,
+                            searching = searching,
                         ),
                     callbacks = recorder.callbacks(),
                 )

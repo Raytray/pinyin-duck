@@ -66,7 +66,7 @@ The app also installs a **PinyinDuck settings** launcher icon. It has a shortcut
 
 ## Use
 
-- Type letters to build pinyin. Candidates update as you type.
+- Type letters to build pinyin. Candidates update as you type. A composition holds up to 60 characters (letters, tone digits and apostrophes); further ones are ignored with a short vibration, if touch feedback is on, and nothing is committed until you choose.
 - Tap a candidate to commit it, or press `Space` to commit the highlighted one. With no candidates, `Space` commits the pinyin as typed.
 - Picking a shorter match keeps the rest buffered: choosing 你 from `nihao` leaves `hao` to finish.
 - While composing, `1`–`5` add a tone, so `shi4` shows only shì. Any other digit, or a digit when you're not composing, is typed as-is. This differs from the web app, where digits select candidates.
@@ -84,7 +84,7 @@ The app also installs a **PinyinDuck settings** launcher icon. It has a shortcut
 
 The keyboard skips pinyin in fields where it would get in the way. Password, email and URL fields get letters typed directly, with no composition or candidates. Number, phone and date fields open on the number page.
 
-With a hardware keyboard, the arrow keys move the highlighted candidate (up and down move by a page), `Esc` cancels the composition and `Enter` behaves like `↵`.
+With a hardware keyboard, while pinyin is being composed the arrow keys move the highlighted candidate (up and down move by a page) and `Esc` cancels the composition; with nothing composed, both go to the app. Combinations with `Ctrl`, `Alt` or `Meta` always go to the app, and `Enter` behaves like `↵`.
 
 ## Development
 
@@ -124,7 +124,7 @@ Landscape differs from portrait in three ways:
 - The landscape card check does not require the word blocks to wrap, because they fit one row at 2400 px.
 - The keyboard hides its keys while the Expanded candidate list is open, which leaves the card and its word menu room.
 
-The "+N chip only" state has no landscape check, because no input of 20 letters or fewer overflows the slot with a full sentence.
+The "+N chip only" state has no landscape check, because overflowing the slot with a full sentence takes more than 20 letters.
 
 Each test first checks that its input still gives the sentence it expects (and, for the slot, the chips of its state), so a dictionary or ranking change fails with a hint to pick a new input rather than with a bounds diff.
 

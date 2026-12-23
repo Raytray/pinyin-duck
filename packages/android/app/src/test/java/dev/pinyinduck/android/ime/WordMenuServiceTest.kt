@@ -34,6 +34,8 @@ class WordMenuServiceTest {
     @Before
     fun setUp() {
         controller = Robolectric.buildService(PinyinDuckImeService::class.java)
+        // These are about what is offered, so searches run in place.
+        controller.get().newSearchWorker = { null }
         controller.get().openDictionary = { DictionaryLoader.openFromAssets(it) }
         controller.create()
         awaitDictionary()
@@ -48,7 +50,7 @@ class WordMenuServiceTest {
 
     @Test
     fun tappingAWordOpensItsMenuWithTheAlternativesOnItsSpan() {
-        service.callbacks().onOpenWordMenu(0, 2)
+        service.callbacks().onOpenWordMenu(shown(0), 2)
 
         val menu = assertNotNull(service.uiState.wordMenu)
         assertEquals(0, menu.index)
@@ -58,22 +60,22 @@ class WordMenuServiceTest {
 
     @Test
     fun tappingTheSameWordAgainClosesTheMenuAndAnotherWordSwitchesIt() {
-        service.callbacks().onOpenWordMenu(0, 2)
-        service.callbacks().onOpenWordMenu(0, 3)
+        service.callbacks().onOpenWordMenu(shown(0), 2)
+        service.callbacks().onOpenWordMenu(shown(0), 3)
         assertEquals(3, service.uiState.wordMenu?.word)
 
-        service.callbacks().onOpenWordMenu(0, 3)
+        service.callbacks().onOpenWordMenu(shown(0), 3)
 
         assertNull(service.uiState.wordMenu)
     }
 
     @Test
     fun theMenuAndTheDetailAreNeverOpenTogether() {
-        service.callbacks().onShowWordDetail(0, 1)
-        service.callbacks().onOpenWordMenu(0, 2)
+        service.callbacks().onShowWordDetail(shown(0), 1)
+        service.callbacks().onOpenWordMenu(shown(0), 2)
         assertFalse(service.uiState.detailOpen)
 
-        service.callbacks().onShowWordDetail(0, 1)
+        service.callbacks().onShowWordDetail(shown(0), 1)
 
         assertNull(service.uiState.wordMenu)
         assertTrue(service.uiState.detailOpen)
@@ -81,7 +83,7 @@ class WordMenuServiceTest {
 
     @Test
     fun choosingAnAlternativeRebuildsTheSentenceAroundItAndClosesTheMenu() {
-        service.callbacks().onOpenWordMenu(0, 2)
+        service.callbacks().onOpenWordMenu(shown(0), 2)
         val and =
             service.uiState.wordMenu!!
                 .alternatives
@@ -103,9 +105,9 @@ class WordMenuServiceTest {
 
     @Test
     fun committingThroughAWordLeavesTheRestComposing() {
-        service.callbacks().onOpenWordMenu(0, 1)
+        service.callbacks().onOpenWordMenu(shown(0), 1)
 
-        service.callbacks().onCommitThrough(0, 1)
+        service.callbacks().onCommitThrough(shown(0), 1)
 
         assertEquals("hekafei", service.uiState.buffer)
         assertNull(service.uiState.wordMenu)
@@ -113,7 +115,7 @@ class WordMenuServiceTest {
 
     @Test
     fun typingOnClosesTheMenu() {
-        service.callbacks().onOpenWordMenu(0, 2)
+        service.callbacks().onOpenWordMenu(shown(0), 2)
 
         service.callbacks().onKey(KeyAction.Letter('r'))
 
@@ -122,7 +124,7 @@ class WordMenuServiceTest {
 
     @Test
     fun collapsingTheListClosesTheMenu() {
-        service.callbacks().onOpenWordMenu(0, 2)
+        service.callbacks().onOpenWordMenu(shown(0), 2)
 
         service.callbacks().onToggleExpanded()
 
@@ -132,7 +134,7 @@ class WordMenuServiceTest {
     @Test
     fun backWhileTheMenuIsOpenIsConsumedAndOnlyClosesIt() {
         swapHeForAnd()
-        service.callbacks().onOpenWordMenu(0, 3)
+        service.callbacks().onOpenWordMenu(shown(0), 3)
 
         assertTrue(service.onKeyDown(KeyEvent.KEYCODE_BACK, keyEvent(KeyEvent.KEYCODE_BACK)))
         assertTrue(service.onKeyUp(KeyEvent.KEYCODE_BACK, keyEvent(KeyEvent.KEYCODE_BACK, action = KeyEvent.ACTION_UP)))
@@ -166,7 +168,7 @@ class WordMenuServiceTest {
     @Test
     fun escapeClosesTheMenuFirstAndThenCancelsDroppingTheFixedWords() {
         swapHeForAnd()
-        service.callbacks().onOpenWordMenu(0, 3)
+        service.callbacks().onOpenWordMenu(shown(0), 3)
 
         assertTrue(service.onKeyDown(KeyEvent.KEYCODE_ESCAPE, keyEvent(KeyEvent.KEYCODE_ESCAPE)))
         assertNull(service.uiState.wordMenu)
@@ -179,14 +181,14 @@ class WordMenuServiceTest {
 
     @Test
     fun aWordWithNoBlockOpensNoMenu() {
-        service.callbacks().onOpenWordMenu(0, 4)
-        service.callbacks().onOpenWordMenu(1, 0)
+        service.callbacks().onOpenWordMenu(shown(0), 4)
+        service.callbacks().onOpenWordMenu(shown(1), 0)
 
         assertNull(service.uiState.wordMenu)
     }
 
     private fun swapHeForAnd() {
-        service.callbacks().onOpenWordMenu(0, 2)
+        service.callbacks().onOpenWordMenu(shown(0), 2)
         service.callbacks().onSwapWord(
             service.uiState.wordMenu!!
                 .alternatives
@@ -234,4 +236,7 @@ class WordMenuServiceTest {
         assertNotNull("expected a value", value)
         return value!!
     }
+
+    /** The candidate at [index] of the list on screen, which is what a tap hands back. */
+    private fun shown(index: Int) = service.uiState.candidates[index]
 }

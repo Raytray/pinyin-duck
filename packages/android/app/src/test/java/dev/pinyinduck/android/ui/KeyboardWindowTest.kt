@@ -61,6 +61,9 @@ class KeyboardWindowTest {
     val compose = createComposeRule()
 
     private class Recorder {
+        /** The list on screen, which callbacks hand candidates back from. */
+        var shown: List<Candidate> = emptyList()
+
         val keys = mutableListOf<KeyAction>()
         val details = mutableListOf<Int>()
         val selected = mutableListOf<Int>()
@@ -70,11 +73,11 @@ class KeyboardWindowTest {
         fun callbacks() =
             KeyboardCallbacks(
                 onKey = { keys.add(it) },
-                onSelectCandidate = { selected.add(it) },
+                onSelectCandidate = { selected.add(shown.indexOf(it)) },
                 onToggleScript = {},
                 onToggleExpanded = {},
                 onClear = {},
-                onShowDetail = { details.add(it) },
+                onShowDetail = { details.add(shown.indexOf(it)) },
                 onCloseDetail = { closes++ },
             )
     }
@@ -558,6 +561,7 @@ class KeyboardWindowTest {
         detailState: () -> OpenDetail? = { detail },
         expanded: Boolean = false,
     ) {
+        recorder.shown = candidates
         compose.setContent {
             PinyinDuckTheme {
                 Box(Modifier.size(width = 400.dp, height = windowHeight.dp)) {

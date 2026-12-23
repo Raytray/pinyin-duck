@@ -122,7 +122,7 @@ fun KeyboardWindow(
                             }
                         CandidateDetailBubble(
                             detail = detail,
-                            onUse = { callbacks.onSelectCandidate(detail.index) },
+                            onUse = { callbacks.onSelectCandidate(detail.candidate) },
                             onClose = callbacks.onCloseDetail,
                             modifier =
                                 Modifier
