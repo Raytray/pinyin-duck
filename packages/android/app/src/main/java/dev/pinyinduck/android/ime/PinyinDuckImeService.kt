@@ -4,6 +4,7 @@ import android.content.res.AssetManager
 import android.content.res.Configuration
 import android.inputmethodservice.InputMethodService
 import android.os.Build
+import android.text.InputType
 import android.util.Log
 import android.view.Gravity
 import android.view.HapticFeedbackConstants
@@ -15,6 +16,7 @@ import android.widget.FrameLayout
 import android.widget.LinearLayout
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.ComposeView
 import androidx.compose.ui.platform.ViewCompositionStrategy
@@ -30,6 +32,7 @@ import androidx.savedstate.SavedStateRegistry
 import androidx.savedstate.SavedStateRegistryController
 import androidx.savedstate.SavedStateRegistryOwner
 import androidx.savedstate.setViewTreeSavedStateRegistryOwner
+import dev.pinyinduck.android.R
 import dev.pinyinduck.android.data.DictionaryLoader
 import dev.pinyinduck.android.data.OpenedDictionary
 import dev.pinyinduck.android.engine.Candidate
@@ -39,6 +42,8 @@ import dev.pinyinduck.android.ui.KeyAction
 import dev.pinyinduck.android.ui.KeyboardCallbacks
 import dev.pinyinduck.android.ui.KeyboardWindow
 import dev.pinyinduck.android.ui.PinyinDuckTheme
+import dev.pinyinduck.android.ui.SystemBarIcons
+import dev.pinyinduck.android.ui.isDarkTheme
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -47,6 +52,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.util.concurrent.ExecutorService
 import java.util.concurrent.Executors
+import kotlin.math.abs
 import kotlin.math.roundToInt
 
 private const val LOG_TAG = "PinyinDuckIme"
@@ -179,7 +185,7 @@ class PinyinDuckImeService :
     /**
      * Maps the dictionary in the background.
      *
-     * Opening only reads a 28-byte header and the page directory, so this is quick, but it
+     * Opening only reads a 32-byte header and the page directory, so this is quick, but it
      * is still file I/O and the first frame of the keyboard should not wait on it.
      *
      * The result is posted back on the main dispatcher, and the scope's cancellation is
@@ -209,7 +215,9 @@ class PinyinDuckImeService :
                         // The session is left in place without an engine, which is what makes
                         // this a degraded keyboard rather than a dead one: letters still
                         // reach the editor and space commits the raw pinyin.
-                        uiState = uiState.copy(loading = false, dictionaryError = describe(error))
+                        Log.e(LOG_TAG, "could not load the dictionary", error)
+                        val message = DictionaryErrors.describe(error, getString(R.string.dictionary_error))
+                        uiState = uiState.copy(loading = false, dictionaryError = message)
                     }
             }
         }
@@ -221,8 +229,15 @@ class PinyinDuckImeService :
         val view = ComposeView(this)
         view.setViewCompositionStrategy(ViewCompositionStrategy.DisposeOnDetachedFromWindow)
         view.setContent {
-            PinyinDuckTheme {
-                KeyboardWindow(uiState, callbacks(), onKeyboardTop = ::onKeyboardTop)
+            val preferences by settings.observe()
+            val dark = isDarkTheme(preferences.theme)
+            // The keyboard's window draws under the navigation bar, whose switch-keyboard and
+            // hide icons have to show against a light keyboard as well as a dark one.
+            window?.window?.let { SystemBarIcons(it, dark) }
+            PinyinDuckTheme(preferences) {
+                // Remembered, so that a new state does not hand every composable new callbacks.
+                val callbacks = remember { callbacks() }
+                KeyboardWindow(uiState, callbacks, onKeyboardTop = ::onKeyboardTop)
             }
         }
         // A new input view has not been laid out, so whatever the old one reported is stale.
@@ -390,6 +405,8 @@ class PinyinDuckImeService :
         restarting: Boolean,
     ) {
         super.onStartInputView(info, restarting)
+        // A restart is the same use of the keyboard (a rotation, the field rebuilding).
+        if (!restarting) uiState = uiState.copy(showHint = settings.countUse())
         lifecycleRegistry.currentState = Lifecycle.State.STARTED
     }
 
@@ -412,7 +429,7 @@ class PinyinDuckImeService :
         closeDetail()
         // Putting the keyboard away (Back, with nothing open on it) ends the editing of the
         // sentence: the Fixed words go and the composition stays (#37).
-        uiState = uiState.copy(wordMenu = null)
+        uiState = uiState.copy(wordMenu = null, field = uiState.field + 1)
         session?.dropFixedWords()
         super.onWindowHidden()
     }
@@ -441,6 +458,7 @@ class PinyinDuckImeService :
         // A new field also closes the Candidate detail bubble (#11).
         uiState =
             uiState.copy(
+                field = uiState.field + if (restarting) 0 else 1,
                 shift = false,
                 capsLock = false,
                 expanded = false,
@@ -603,6 +621,7 @@ class PinyinDuckImeService :
             onToggleScript = { session?.toggleScript() },
             onToggleExpanded = ::toggleExpanded,
             onClear = { session?.cancelComposition() },
+            onMoveCursor = ::moveCursor,
             onShowDetail = { openDetail(it) },
             onShowWordDetail = { sentence, word -> openDetail(sentence, word) },
             onCloseDetail = ::closeDetail,
@@ -610,6 +629,28 @@ class PinyinDuckImeService :
             onSwapWord = { session?.fixWord(it) },
             onCommitThrough = { sentence, word -> session?.commitThrough(sentence, word) },
         )
+
+    /**
+     * Steps the editor's cursor, a character at a time, and says whether there was anywhere to go;
+     * see [CursorKeys]. While composing it stays where the pinyin is.
+     */
+    private fun moveCursor(steps: Int): Boolean {
+        val connection = currentInputConnection ?: return false
+        if (session?.isComposing == true) return false
+        val count = abs(steps)
+        // Read once, before the keys: the app gets to them only after it has answered, so asking
+        // again between them would find the cursor where it was. A field with no type, such as a
+        // terminal, says it is empty whatever it shows.
+        val ahead =
+            when {
+                currentInputEditorInfo?.inputType == InputType.TYPE_NULL -> null
+                steps < 0 -> connection.getTextBeforeCursor(CursorKeys.textFor(count), 0)
+                else -> connection.getTextAfterCursor(CursorKeys.textFor(count), 0)
+            }
+        val reach = CursorKeys.within(ahead, count)
+        repeat(reach) { sendDownUpKeyEvents(CursorKeys.keyFor(steps)) }
+        return reach > 0
+    }
 
     /**
      * Opens the word menu for word [word] of [sentence], or closes it
@@ -797,6 +838,4 @@ class PinyinDuckImeService :
             connection.sendKeyEvent(KeyEvent(KeyEvent.ACTION_UP, KeyEvent.KEYCODE_ENTER))
         }
     }
-
-    private fun describe(error: Throwable): String = DictionaryErrors.describe(error)
 }

@@ -246,7 +246,7 @@ android {
  * Kotlin data classes generate `equals`, `hashCode`, `toString`, `copy` and `componentN`
  * for every property. None of that carries behaviour worth asserting on, and all of it
  * would otherwise be reported as a large block of uncovered lines that hides real gaps. The
- * `DuckColors` palette is the same thing: colour constants with no logic in them.
+ * colour schemes in `ThemeKt` are the same thing: constants with next to no logic.
  */
 val coverageExcludedClasses =
     listOf(
@@ -267,7 +267,6 @@ val coverageExcludedClasses =
         "dev.pinyinduck.android.ime.KeyboardSettings",
         "dev.pinyinduck.android.ui.KeySpec",
         "dev.pinyinduck.android.ui.KeyboardCallbacks",
-        "dev.pinyinduck.android.ui.DuckColors",
         "dev.pinyinduck.android.ui.ThemeKt",
     )
 

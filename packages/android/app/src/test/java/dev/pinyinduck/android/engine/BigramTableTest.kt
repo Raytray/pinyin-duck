@@ -1,6 +1,7 @@
 package dev.pinyinduck.android.engine
 
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertThrows
 import org.junit.Assert.assertTrue
@@ -177,7 +178,10 @@ class BigramTableTest {
     fun aBigramFailureIsADictionaryFormatFailure() {
         // So the keyboard reports it through the existing dictionary error path.
         val error = assertThrows(DictionaryFormatException::class.java) { table(ByteArray(4)) }
-        assertTrue(error.message!!, error.message!!.contains("npm run build:bigrams"))
+        // The engine says what is wrong; what to do about it is DictionaryErrors' to add, so that a
+        // release build holds no developer command (#150).
+        assertTrue(error.message!!, error.message!!.contains("bigram file"))
+        assertFalse(error.message!!, error.message!!.contains("npm"))
     }
 
     @Test

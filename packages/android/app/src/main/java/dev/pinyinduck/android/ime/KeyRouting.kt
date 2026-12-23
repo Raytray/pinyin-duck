@@ -2,6 +2,8 @@ package dev.pinyinduck.android.ime
 
 import android.view.KeyEvent
 import android.view.inputmethod.EditorInfo
+import androidx.annotation.StringRes
+import dev.pinyinduck.android.R
 import dev.pinyinduck.android.ui.KeyAction
 
 /**
@@ -14,13 +16,8 @@ import dev.pinyinduck.android.ui.KeyAction
  */
 object KeyRouting {
     /**
-     * The candidate-selection distance for a paging key press.
-     *
-     * Up and down move by a whole page of the strip, matching what the arrow keys do on the
-     * on-screen keyboard's pager. The strip reads this same value rather than keeping a page
-     * size of its own, because the two input paths have to agree: a hardware arrow that moved
-     * nine candidates over a strip that pages by four would desync the selection from what is
-     * on screen.
+     * How many candidates a hardware up or down arrow moves the highlight by: about as many as
+     * the strip shows at once. The strip scrolls to wherever the highlight goes.
      */
     const val PAGE_SIZE = 4
 
@@ -173,30 +170,43 @@ object KeyRouting {
     /** The editor action to perform, or null when the field declares none. */
     fun editorAction(imeOptions: Int?): Int? = imeOptions?.let { it and EditorInfo.IME_MASK_ACTION }.takeIf { usesEditorAction(imeOptions) }
 
-    /** The label of an Enter key that does nothing special: a plain line break. */
-    const val PLAIN_ENTER_LABEL = "↵"
+    /** What the Enter key says. */
+    sealed interface EnterLabel {
+        /** The return arrow, for an Enter key that does nothing special: a plain line break. */
+        data object Return : EnterLabel
+
+        /** The name of the field's standard action. */
+        data class Action(
+            @StringRes val word: Int,
+        ) : EnterLabel
+
+        /** The field's own name for its action. */
+        data class Custom(
+            val text: String,
+        ) : EnterLabel
+    }
 
     /**
      * What the Enter key says, so the learner can tell what it will do.
      *
      * A field's own [actionLabel] wins when the key performs the field's action; otherwise the
      * standard action's name. A field with no action, or one flagged `IME_FLAG_NO_ENTER_ACTION`
-     * (where Enter types a newline, see [usesEditorAction]), keeps the plain ↵.
+     * (where Enter types a newline, see [usesEditorAction]), keeps the plain return arrow.
      */
     fun enterLabel(
         imeOptions: Int?,
         actionLabel: CharSequence? = null,
-    ): String {
-        if (!usesEditorAction(imeOptions)) return PLAIN_ENTER_LABEL
-        actionLabel?.toString()?.takeIf { it.isNotBlank() }?.let { return it }
+    ): EnterLabel {
+        if (!usesEditorAction(imeOptions)) return EnterLabel.Return
+        actionLabel?.toString()?.takeIf { it.isNotBlank() }?.let { return EnterLabel.Custom(it) }
         return when (editorAction(imeOptions)) {
-            EditorInfo.IME_ACTION_SEARCH -> "Search"
-            EditorInfo.IME_ACTION_SEND -> "Send"
-            EditorInfo.IME_ACTION_GO -> "Go"
-            EditorInfo.IME_ACTION_NEXT -> "Next"
-            EditorInfo.IME_ACTION_DONE -> "Done"
-            EditorInfo.IME_ACTION_PREVIOUS -> "Prev"
-            else -> PLAIN_ENTER_LABEL
+            EditorInfo.IME_ACTION_SEARCH -> EnterLabel.Action(R.string.enter_search)
+            EditorInfo.IME_ACTION_SEND -> EnterLabel.Action(R.string.enter_send)
+            EditorInfo.IME_ACTION_GO -> EnterLabel.Action(R.string.enter_go)
+            EditorInfo.IME_ACTION_NEXT -> EnterLabel.Action(R.string.enter_next)
+            EditorInfo.IME_ACTION_DONE -> EnterLabel.Action(R.string.enter_done)
+            EditorInfo.IME_ACTION_PREVIOUS -> EnterLabel.Action(R.string.enter_previous)
+            else -> EnterLabel.Return
         }
     }
 }

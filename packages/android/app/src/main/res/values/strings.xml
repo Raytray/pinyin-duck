@@ -5,21 +5,52 @@
     <string name="ime_subtype">Pinyin (Mandarin)</string>
     <string name="settings_title">PinyinDuck settings</string>
 
+    <!-- The checklist at the top -->
+    <string name="setup_offline">PinyinDuck works offline: it has no permission to use the internet.</string>
+    <string name="setup_turn_on">Turn on PinyinDuck</string>
+    <string name="setup_switch">Switch to PinyinDuck</string>
+    <string name="setup_step_done">Step %1$d: done</string>
+    <string name="setup_step_not_done">Step %1$d: not done</string>
+    <string name="setup_ready">PinyinDuck is on and selected.</string>
+    <string name="setup_try_it">Try it: type nihao</string>
+
     <string name="settings_script_heading">Characters</string>
     <string name="settings_script_simplified">Simplified</string>
     <string name="settings_script_traditional">Traditional</string>
     <string name="settings_script_summary">Which script candidates are shown in. You can also switch at any time with the 简/繁 button on the keyboard.</string>
 
-    <string name="settings_candidates_heading">Candidates</string>
-    <string name="settings_page_size">Candidates per row</string>
+    <string name="settings_theme_heading">Theme</string>
+    <string name="settings_theme_system">System</string>
+    <string name="settings_theme_light">Light</string>
+    <string name="settings_theme_dark">Dark</string>
+    <string name="settings_wallpaper_colors">Use wallpaper colours</string>
+    <string name="settings_height_heading">Keyboard height</string>
+    <string name="settings_height_short">Short</string>
+    <string name="settings_height_normal">Normal</string>
+    <string name="settings_height_tall">Tall</string>
+    <string name="settings_keys_heading">Keys</string>
+    <string name="settings_number_row">Number row above the letters</string>
+    <string name="type_alternate">Type %1$s</string>
+    <string name="show_alternates">Show more punctuation</string>
+    <string name="settings_key_vibration">Vibrate on key press</string>
+    <string name="settings_key_sound">Sound on key press</string>
+
+    <string name="dictionary_error">Couldn\'t load the dictionary. Reinstall the app.</string>
 
     <string name="settings_dictionary_heading">Dictionary</string>
     <string name="settings_dictionary_loading">Loading…</string>
-    <string name="settings_dictionary_missing">Not loaded. Reinstall the app after running \"npm run build:dict\" at the repository root.</string>
+    <plurals name="settings_dictionary_entries">
+        <item quantity="one">CC-CEDICT: %1$,d entry</item>
+        <item quantity="other">CC-CEDICT: %1$,d entries</item>
+    </plurals>
+    <string name="settings_dictionary_missing">Not loaded. Reinstall the app.</string>
 
     <!-- Credits. CC BY-SA 4.0 requires the dictionary's sources to be credited wherever it
          is distributed, and the APK bundles it; see DATA_LICENSES.md. -->
-    <string name="settings_credits_heading">Credits</string>
+    <string name="settings_about">About and credits</string>
+    <string name="cd_back">Back</string>
+    <string name="open_website">Open website</string>
+    <string name="no_browser">No browser to open %1$s</string>
     <string name="settings_credits_summary">The dictionary is built from the sources below and is licensed under CC BY-SA 4.0 (creativecommons.org/licenses/by-sa/4.0). PinyinDuck\'s code is under the MIT License.</string>
     <string name="settings_credit_cedict_name">CC-CEDICT</string>
     <string name="settings_credit_cedict_detail">By MDBG and contributors · CC BY-SA 4.0\nmdbg.net/chinese/dictionary?page=cc-cedict</string>
@@ -32,9 +63,69 @@
     <string name="settings_credit_handedict_name">HanDeDict</string>
     <string name="settings_credit_handedict_detail">By HanDeDict contributors, published by Gábor L Ugray · CC BY-SA 2.0 DE / 3.0, adapted under 4.0 · commit 0760a107 · word-class tags only, mapped\ngithub.com/gugray/HanDeDict</string>
 
-    <string name="settings_enable_hint">Choose PinyinDuck under Settings → System → Languages &amp; input → On-screen keyboard.</string>
+    <string name="settings_credit_icons_name">Material Symbols</string>
+    <string name="settings_credit_icons_detail">Keyboard icons by Google · Apache License 2.0\nfonts.google.com/icons</string>
+
+    <!-- Keys -->
+    <string name="key_shift">Shift</string>
+    <string name="key_backspace">Delete</string>
+    <string name="key_enter">Enter</string>
+    <string name="key_space">space</string>
+    <!-- The space bar names the language being typed, each in itself. -->
+    <string name="key_space_chinese" translatable="false">中文</string>
+    <string name="key_space_english" translatable="false">English</string>
+    <string name="enter_search">Search</string>
+    <string name="enter_send">Send</string>
+    <string name="enter_go">Go</string>
+    <string name="enter_next">Next</string>
+    <string name="enter_done">Done</string>
+    <string name="enter_previous">Prev</string>
+    <string name="shift_off">Shift off</string>
+    <string name="shift_on">Shift on</string>
+    <string name="caps_lock_on">Caps lock on</string>
+    <string name="switch_language">Switch between Chinese and English</string>
+    <string name="cd_tone">Tone %1$d</string>
+
+    <!-- Composition bar and candidates -->
+    <string name="idle_hint">Type pinyin · tones on ?123</string>
+    <string name="loading_dictionary">Loading dictionary…</string>
+    <string name="loading">Loading…</string>
+    <string name="no_match">No match</string>
+    <plurals name="match_count">
+        <item quantity="one">%1$,d match</item>
+        <item quantity="other">%1$,d matches</item>
+    </plurals>
+    <!-- The quantity is the total; the first number is how many are listed. -->
+    <plurals name="match_count_partial">
+        <item quantity="one">%1$,d of %2$,d match</item>
+        <item quantity="other">%1$,d of %2$,d matches</item>
+    </plurals>
+    <string name="show_details">Show details</string>
+    <string name="show_details_for">Show details for %1$s</string>
+    <string name="show_alternatives_for">Show alternatives for %1$s</string>
+    <string name="alternatives_for">Alternatives for %1$s</string>
+    <string name="commit_through">Commit through %1$s</string>
+    <string name="state_fixed">fixed</string>
+    <string name="sentence_description">Sentence %1$s, %2$s</string>
+    <string name="sentence_description_leftover">Sentence %1$s, %2$s, then %3$s</string>
+    <string name="then_leftover">then %1$s</string>
+    <string name="next_leftover">next</string>
+
+    <!-- Candidate detail -->
+    <string name="details_for">Details for %1$s %2$s</string>
+    <string name="use">Use</string>
+    <string name="use_candidate">Use %1$s</string>
+    <string name="cd_close">Close</string>
+    <string name="detail_unavailable">Couldn\'t load details</string>
+    <string name="then_compose">then compose ‘%1$s’</string>
+    <string name="measure_words">Measure words</string>
+    <plurals name="more_senses">
+        <item quantity="one">+%1$d more</item>
+        <item quantity="other">+%1$d more</item>
+    </plurals>
 
     <string name="cd_expand_candidates">Show all candidates</string>
+    <string name="cd_collapse_candidates">Show the candidate strip</string>
     <string name="cd_script_toggle">Switch between Simplified and Traditional</string>
     <string name="cd_clear_composition">Clear composition</string>
 </resources>

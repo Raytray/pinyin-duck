@@ -10,21 +10,29 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.SemanticsMatcher
 import androidx.compose.ui.test.assert
 import androidx.compose.ui.test.assertCountEquals
+import androidx.compose.ui.test.assertHeightIsAtLeast
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.assertTextEquals
+import androidx.compose.ui.test.assertWidthIsAtLeast
 import androidx.compose.ui.test.getBoundsInRoot
 import androidx.compose.ui.test.hasContentDescription
+import androidx.compose.ui.test.hasScrollToIndexAction
 import androidx.compose.ui.test.hasText
 import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithContentDescription
 import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onNodeWithContentDescription
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.onRoot
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performSemanticsAction
 import androidx.compose.ui.test.performTouchInput
+import androidx.compose.ui.test.swipeLeft
+import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import dev.pinyinduck.android.engine.Candidate
 import dev.pinyinduck.android.engine.ScriptType
 import dev.pinyinduck.android.ime.KeyboardUiState
@@ -76,50 +84,146 @@ class KeyboardTest {
     // --- strip paging follows the highlight (#89) ---------------------------------
 
     private val tenCandidates get() = (0 until 10).map { candidate("字$it", "zì") }
+    private val thirtyCandidates get() = (0 until 30).map { candidate("字$it", "zì") }
 
     @Test
-    fun theStripShowsThePageHoldingTheHighlight() {
-        show(Recorder(), buffer = "zi", candidates = tenCandidates, selectedIndex = 5)
+    fun theStripStartsScrolledToTheHighlight() {
+        show(Recorder(), buffer = "zi", candidates = thirtyCandidates, selectedIndex = 15)
 
-        compose.onNodeWithText("字5").assertIsDisplayed()
+        compose.onNodeWithText("字15").assertIsDisplayed()
         compose.onAllNodesWithText("字0").assertCountEquals(0)
     }
 
     @Test
     fun theStripFollowsTheHighlightWhenItMoves() {
-        var state by mutableStateOf(KeyboardUiState(buffer = "zi", candidates = tenCandidates, total = 10, selectedIndex = 0))
+        var state by mutableStateOf(KeyboardUiState(buffer = "zi", candidates = thirtyCandidates, total = 30, selectedIndex = 0))
         compose.setContent {
             PinyinDuckTheme { PinyinDuckKeyboard(state = state, callbacks = Recorder().callbacks()) }
         }
         compose.onNodeWithText("字0").assertIsDisplayed()
 
-        state = state.copy(selectedIndex = 5)
+        state = state.copy(selectedIndex = 15)
         compose.waitForIdle()
 
-        compose.onNodeWithText("字5").assertIsDisplayed()
+        compose.onNodeWithText("字15").assertIsDisplayed()
         compose.onAllNodesWithText("字0").assertCountEquals(0)
     }
 
+    // --- the strip (#156, #92) --------------------------------------------------
+
     @Test
-    fun theNextPageArrowHighlightsThePagesFirstCandidate() {
+    fun aSwipeScrollsTheStripAndMovesTheHighlightToACandidateOnScreen() {
         val recorder = Recorder()
         show(recorder, buffer = "zi", candidates = tenCandidates, selectedIndex = 0)
 
-        compose.onNodeWithText("›").performClick()
+        compose.onNodeWithText("字1").performTouchInput { swipeLeft(startX = right, endX = left - 300) }
+        compose.waitForIdle()
 
-        assertEquals(listOf(4), recorder.highlighted)
-        compose.onNodeWithText("字4").assertIsDisplayed()
+        compose.onNodeWithText("字0").assertDoesNotExist()
+        val highlighted = recorder.highlighted.single()
+        compose.onNodeWithText("字$highlighted").assertIsDisplayed()
     }
 
     @Test
-    fun thePreviousPageArrowHighlightsThePagesFirstCandidate() {
+    fun aScreenReadersScrollMovesTheHighlightToACandidateOnScreen() {
         val recorder = Recorder()
-        show(recorder, buffer = "zi", candidates = tenCandidates, selectedIndex = 5)
+        show(recorder, buffer = "zi", candidates = thirtyCandidates, selectedIndex = 0)
 
-        compose.onNodeWithText("‹").performClick()
+        compose.onNode(hasScrollToIndexAction()).performSemanticsAction(SemanticsActions.ScrollBy) { it(1500f, 0f) }
+        compose.waitForIdle()
 
-        assertEquals(listOf(0), recorder.highlighted)
-        compose.onNodeWithText("字0").assertIsDisplayed()
+        compose.onNodeWithText("字0").assertDoesNotExist()
+        compose.onNodeWithText("字${recorder.highlighted.single()}").assertIsDisplayed()
+    }
+
+    @Test
+    fun scrollingAwayAndBackToTheStartBringsTheHighlightBackToo() {
+        val recorder = Recorder()
+        recorder.shown = thirtyCandidates
+        var state by mutableStateOf(KeyboardUiState(buffer = "zi", candidates = thirtyCandidates, total = 30, selectedIndex = 0))
+        compose.setContent {
+            PinyinDuckTheme {
+                val callbacks = recorder.callbacks()
+                PinyinDuckKeyboard(
+                    state = state,
+                    callbacks =
+                        callbacks.copy(
+                            onHighlight = {
+                                callbacks.onHighlight(it)
+                                state = state.copy(selectedIndex = thirtyCandidates.indexOf(it))
+                            },
+                        ),
+                )
+            }
+        }
+
+        for (by in listOf(1500f, -5000f)) {
+            compose.onNode(hasScrollToIndexAction()).performSemanticsAction(SemanticsActions.ScrollBy) { it(by, 0f) }
+            compose.waitForIdle()
+        }
+
+        assertEquals(2, recorder.highlighted.size)
+        assertEquals(0, recorder.highlighted.last())
+    }
+
+    @Test
+    fun theStripsOwnScrollToTheStartLeavesTheHighlightAlone() {
+        val recorder = Recorder()
+        recorder.shown = thirtyCandidates
+        var state by mutableStateOf(KeyboardUiState(buffer = "zi", candidates = thirtyCandidates, total = 30, selectedIndex = 15))
+        compose.setContent {
+            PinyinDuckTheme { PinyinDuckKeyboard(state = state, callbacks = recorder.callbacks()) }
+        }
+        compose.waitForIdle()
+
+        // The next letter is typed; its search has not landed, so the old candidates are still there.
+        state = state.copy(buffer = "zin", searching = true)
+        compose.waitForIdle()
+
+        assertEquals(emptyList<Int>(), recorder.highlighted)
+    }
+
+    @Test
+    fun aSwipeThatKeepsTheHighlightOnScreenLeavesIt() {
+        val recorder = Recorder()
+        show(recorder, buffer = "zi", candidates = tenCandidates, selectedIndex = 1)
+
+        compose.onNodeWithText("字1").performTouchInput { swipeRight() }
+        compose.waitForIdle()
+
+        assertEquals(emptyList<Int>(), recorder.highlighted)
+    }
+
+    @Test
+    fun theStripShowsTheFirstSenseWithoutItsLeadingNote() {
+        show(Recorder(), buffer = "a", candidates = listOf(candidate("啊", "a", "(coll.) ah / oh")))
+
+        compose.onNodeWithText("ah").assertIsDisplayed()
+    }
+
+    // --- bar controls (#156) ------------------------------------------------------
+
+    @Test
+    @Config(qualifiers = "w360dp-h780dp")
+    fun atThreeHundredAndSixtyDpEveryBarControlIsLargeEnough() {
+        show(Recorder(), buffer = "shi", candidates = listOf(candidate("是", "shì")))
+
+        listOf("Tone 1", "Tone 5").forEach {
+            compose.onNodeWithContentDescription(it).assertWidthIsAtLeast(40.dp).assertHeightIsAtLeast(48.dp)
+        }
+        listOf("Show all candidates", "Clear composition").forEach {
+            compose.onNodeWithContentDescription(it).assertWidthIsAtLeast(40.dp).assertHeightIsAtLeast(48.dp)
+        }
+        compose.onNodeWithText("是").assertHeightIsAtLeast(48.dp)
+        // The script button's room went to the tone keys; the Expanded candidate list has it.
+        compose.onNodeWithText("简").assertDoesNotExist()
+    }
+
+    @Test
+    fun theScriptButtonIsThereWhenTheToneKeysAreNot() {
+        show(Recorder())
+
+        compose.onNodeWithText("简").assertIsDisplayed()
     }
 
     // --- tone row (#95) ---------------------------------------------------------
@@ -203,7 +307,7 @@ class KeyboardTest {
         val recorder = Recorder()
         show(recorder, shift = true)
 
-        compose.onNodeWithText("⇧").performClick()
+        compose.onNodeWithContentDescription("Shift").performClick()
         compose.onNodeWithText("N").performClick()
 
         assertEquals(KeyAction.Shift, recorder.keys.first())
@@ -215,8 +319,8 @@ class KeyboardTest {
     fun theCoreKeysAreAlwaysPresent() {
         show(Recorder())
 
-        compose.onNodeWithText("⌫").assertIsDisplayed()
-        compose.onNodeWithText("↵").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Delete").assertIsDisplayed()
+        compose.onNodeWithContentDescription("Enter").assertIsDisplayed()
         compose.onNodeWithText("中文").assertIsDisplayed()
         compose.onNodeWithText("?123").assertIsDisplayed()
     }
@@ -226,7 +330,7 @@ class KeyboardTest {
         val recorder = Recorder()
         show(recorder, imeOptions = android.view.inputmethod.EditorInfo.IME_ACTION_SEARCH)
 
-        compose.onAllNodesWithText("↵").assertCountEquals(0)
+        compose.onAllNodesWithContentDescription("Enter").assertCountEquals(0)
         compose.onNodeWithText("Search").performClick()
 
         assertEquals(KeyAction.Enter, recorder.keys.last())
@@ -434,7 +538,7 @@ class KeyboardTest {
         val recorder = Recorder()
         show(recorder)
 
-        compose.onNodeWithText("▴").performClick()
+        compose.onNodeWithContentDescription("Show all candidates").performClick()
 
         assertEquals(1, recorder.expandedToggles)
     }
@@ -444,31 +548,24 @@ class KeyboardTest {
         val recorder = Recorder()
         show(recorder, buffer = "nihao")
 
-        compose.onNodeWithText("✕").performClick()
+        compose.onNodeWithContentDescription("Clear composition").performClick()
 
         assertEquals(1, recorder.clears)
     }
 
     @Test
-    fun theIdleBarCountsTheDictionary() {
-        // The entry count tells the user the dictionary loaded, which is the difference
-        // between "no candidates" and "the keyboard is broken".
+    fun theIdleBarSaysHowToTypeAndNamesTheKeyAsItIsLabelled() {
+        // The key says ?123, and while composing 1-5 on it are tones, not digits (#98).
         show(Recorder(), entries = 122_746)
 
-        compose.onNodeWithText("122,746 entries ready", substring = true).assertIsDisplayed()
+        compose.onNodeWithText("Type pinyin · tones on ?123").assertIsDisplayed()
     }
 
     @Test
-    fun theHintsNameTheKeyAsItIsLabelledAndSayTonesAreOnIt() {
-        // The key says ?123, and while composing 1-5 are tones, not digits (#98).
-        show(Recorder(), entries = 122_746)
-        compose.onNodeWithText("?123 for numbers and tones", substring = true).assertIsDisplayed()
-    }
+    fun theIdleBarIsQuietOnceTheKeyboardIsFamiliar() {
+        show(Recorder(), entries = 122_746, showHint = false)
 
-    @Test
-    fun theFallbackHintNamesTheKeyAsItIsLabelled() {
-        show(Recorder())
-        compose.onNodeWithText("?123 for numbers and tones", substring = true).assertIsDisplayed()
+        compose.onAllNodesWithText("Type pinyin", substring = true).assertCountEquals(0)
     }
 
     @Test
@@ -535,7 +632,7 @@ class KeyboardTest {
             candidates = listOf(candidate("你", "nǐ", "you")),
         )
 
-        compose.onNodeWithText("▾").performClick()
+        compose.onNodeWithContentDescription("Show the candidate strip").performClick()
 
         assertEquals(1, recorder.expandedToggles)
     }
@@ -552,7 +649,7 @@ class KeyboardTest {
 
         compose.onNodeWithText("ni").assertIsDisplayed()
         compose.onNodeWithText("简").performClick()
-        compose.onNodeWithText("✕").performClick()
+        compose.onNodeWithContentDescription("Clear composition").performClick()
 
         assertEquals(1, recorder.scriptToggles)
         assertEquals(1, recorder.clears)
@@ -666,7 +763,7 @@ class KeyboardTest {
     fun everyKeyIsMarkedPressedWhileAFingerIsDownEvenOnAPlainBackspaceTap() {
         show(Recorder())
 
-        val backspace = key("⌫")
+        val backspace = iconKey("Delete")
         backspace.assert(keyPressed(false))
         backspace.performTouchInput { down(center) }
         backspace.assert(keyPressed(true))
@@ -708,9 +805,9 @@ class KeyboardTest {
     fun keysThatAreNotLettersShowNoPreview() {
         show(Recorder())
 
-        key("⌫").performTouchInput { down(center) }
+        iconKey("Delete").performTouchInput { down(center) }
         compose.onNodeWithTag(KEY_PREVIEW_TAG).assertDoesNotExist()
-        key("⌫").performTouchInput { up() }
+        iconKey("Delete").performTouchInput { up() }
 
         key("?123").performTouchInput { down(center) }
         compose.onNodeWithTag(KEY_PREVIEW_TAG).assertDoesNotExist()
@@ -729,15 +826,15 @@ class KeyboardTest {
                 )
             }
         }
-        compose.onNodeWithText("⇧").assert(hasStateDescription("Shift off"))
+        compose.onNodeWithContentDescription("Shift").assert(hasStateDescription("Shift off"))
 
         shift = true
         compose.waitForIdle()
-        compose.onNodeWithText("⇧").assert(hasStateDescription("Shift on"))
+        compose.onNodeWithContentDescription("Shift").assert(hasStateDescription("Shift on"))
 
         caps = true
         compose.waitForIdle()
-        compose.onNodeWithText("⇧").assert(hasStateDescription("Caps lock on"))
+        compose.onNodeWithContentDescription("Shift").assert(hasStateDescription("Caps lock on"))
     }
 
     // --- helpers ----------------------------------------------------------------
@@ -757,6 +854,7 @@ class KeyboardTest {
         error: String? = null,
         entries: Int = 0,
         imeOptions: Int = 0,
+        showHint: Boolean = true,
         searching: Boolean = false,
     ) {
         recorder.shown = candidates
@@ -778,6 +876,7 @@ class KeyboardTest {
                             layout = layout,
                             expanded = expanded,
                             imeOptions = imeOptions,
+                            showHint = showHint,
                             searching = searching,
                         ),
                     callbacks = recorder.callbacks(),
@@ -788,6 +887,10 @@ class KeyboardTest {
 
     /** A key by its label; the preview bubble's text is not one, because it has no [KeyPressedKey]. */
     private fun key(label: String) = compose.onNode(hasText(label) and SemanticsMatcher.keyIsDefined(KeyPressedKey))
+
+    /** A key drawn as a symbol, by what a screen reader calls it. */
+    private fun iconKey(description: String) =
+        compose.onNode(hasContentDescription(description) and SemanticsMatcher.keyIsDefined(KeyPressedKey))
 
     private fun keyPressed(expected: Boolean) = SemanticsMatcher.expectValue(KeyPressedKey, expected)
 

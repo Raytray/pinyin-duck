@@ -9,14 +9,17 @@ import android.view.inputmethod.BaseInputConnection
 import android.view.inputmethod.EditorInfo
 import androidx.compose.ui.platform.ComposeView
 import androidx.lifecycle.Lifecycle
+import dev.pinyinduck.android.R
 import dev.pinyinduck.android.data.DictionaryLoader
 import dev.pinyinduck.android.engine.ScriptType
 import dev.pinyinduck.android.engine.TestDictionary
+import dev.pinyinduck.android.ime.KeyRouting.EnterLabel
 import dev.pinyinduck.android.ui.KeyAction
 import dev.pinyinduck.android.ui.KeyLayout
 import org.junit.After
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotEquals
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -666,6 +669,69 @@ class PinyinDuckImeServiceTest {
 
     // --- the app changes the text under a composition ------------------------------
 
+    // --- sliding on space (#160) ---------------------------------------------------
+
+    /**
+     * Slides [steps] in a field holding [text], and returns the arrow keys the app was sent. The
+     * app gets to them only later, as a real one does, so the cursor stays put meanwhile.
+     */
+    private fun slide(
+        steps: Int,
+        text: String,
+        cursor: Int,
+        inputType: Int = InputType.TYPE_CLASS_TEXT,
+    ): List<Int> {
+        val keys = mutableListOf<Int>()
+        val field =
+            object : BaseInputConnection(View(service), true) {
+                override fun sendKeyEvent(event: KeyEvent): Boolean {
+                    if (event.action == KeyEvent.ACTION_DOWN) keys.add(event.keyCode)
+                    return true
+                }
+            }
+        field.commitText(text, 1)
+        field.setSelection(cursor, cursor)
+        service.onCreateInputMethodInterface().startInput(field, EditorInfo().also { it.inputType = inputType })
+        service.callbacks().onMoveCursor(steps)
+        return keys
+    }
+
+    @Test
+    fun aFastSlideStopsAtTheEndOfTheText() {
+        assertEquals(listOf(KeyEvent.KEYCODE_DPAD_RIGHT), slide(3, "ab", cursor = 1))
+        assertEquals(List(2) { KeyEvent.KEYCODE_DPAD_LEFT }, slide(-2, "abc", cursor = 3))
+        // An emoji of several code points is one step.
+        assertEquals(listOf(KeyEvent.KEYCODE_DPAD_LEFT), slide(-3, "\uD83D\uDC4D\uD83C\uDFFD", cursor = 4))
+    }
+
+    @Test
+    fun aSlideInAnEmptyFieldDoesNotLeaveIt() {
+        assertEquals(emptyList<Int>(), slide(1, "", cursor = 0))
+    }
+
+    @Test
+    fun whileComposingASlideLeavesTheCursorAlone() {
+        awaitDictionary()
+        startField()
+        service.callbacks().onKey(KeyAction.Letter('n'))
+
+        assertFalse(service.callbacks().onMoveCursor(-1))
+    }
+
+    @Test
+    fun puttingTheKeyboardAwayClosesAPopupToo() {
+        val before = service.uiState.field
+
+        service.onWindowHidden()
+
+        assertNotEquals(before, service.uiState.field)
+    }
+
+    @Test
+    fun aSlideInATerminalWhichReportsNoTextStillMoves() {
+        assertEquals(List(2) { KeyEvent.KEYCODE_DPAD_LEFT }, slide(-2, "", cursor = 0, inputType = InputType.TYPE_NULL))
+    }
+
     /** A field that keeps its own text and composing span, as a `TextView`'s connection does. */
     private fun startField(): BaseInputConnection {
         val field = BaseInputConnection(View(service), true)
@@ -798,7 +864,7 @@ class PinyinDuckImeServiceTest {
     @Test
     fun enterIsLabelledFromTheFieldsAction() {
         service.onStartInput(EditorInfo().also { it.imeOptions = EditorInfo.IME_ACTION_SEARCH }, restarting = false)
-        assertEquals("Search", service.uiState.enterLabel)
+        assertEquals(EnterLabel.Action(R.string.enter_search), service.uiState.enterLabel)
 
         service.onStartInput(
             EditorInfo().also {
@@ -807,13 +873,28 @@ class PinyinDuckImeServiceTest {
             },
             restarting = false,
         )
-        assertEquals("Reply", service.uiState.enterLabel)
+        assertEquals(EnterLabel.Custom("Reply"), service.uiState.enterLabel)
 
         service.onStartInput(
             EditorInfo().also { it.imeOptions = EditorInfo.IME_ACTION_NEXT or EditorInfo.IME_FLAG_NO_ENTER_ACTION },
             restarting = false,
         )
-        assertEquals("↵", service.uiState.enterLabel)
+        assertEquals(EnterLabel.Return, service.uiState.enterLabel)
+    }
+
+    @Test
+    fun onlyTheFirstFewUsesExplainHowToType() {
+        repeat(10) {
+            service.onStartInputView(EditorInfo(), false)
+            assertTrue("use ${it + 1}", service.uiState.showHint)
+        }
+        // A restart, as on rotation, is not another use.
+        service.onStartInputView(EditorInfo(), true)
+        assertTrue(service.uiState.showHint)
+
+        service.onStartInputView(EditorInfo(), false)
+
+        assertFalse(service.uiState.showHint)
     }
 
     // --- field types -------------------------------------------------------------

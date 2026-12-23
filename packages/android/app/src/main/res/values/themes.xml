@@ -1,7 +1,12 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Base theme for the settings activity. -->
-    <style name="Theme.PinyinDuck" parent="@android:style/Theme.Material.Light.NoActionBar" />
+    <!--
+      Base theme for the settings activity, which is what shows before Compose draws. This is
+      the light one; values-night has the dark one. The background is the scheme's surface.
+    -->
+    <style name="Theme.PinyinDuck" parent="@android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:windowBackground">@color/window_background</item>
+    </style>
 
     <!--
       The IME service window. It is full height, so the Candidate detail bubble can float over

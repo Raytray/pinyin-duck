@@ -101,7 +101,7 @@ MIT.
 
 People who use PinyinDuck never see this file, so each product also credits the sources:
 
-- **Android:** the "Credits" section of the settings screen
+- **Android:** the "About and credits" screen, from the settings
 - **Web:** the "Credits" button in the toolbar
 - **Windows and macOS (Rime):** the header of each generated `.dict.yaml` and of
   `pinyinduck_gloss.lua`. The Rime files carry no Candidate detail, so Wiktionary and

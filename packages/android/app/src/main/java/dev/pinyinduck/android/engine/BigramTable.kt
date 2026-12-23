@@ -187,7 +187,7 @@ class BigramTable private constructor(
             if (version != BIGRAM_FORMAT_VERSION) {
                 throw BigramFormatException(
                     "The bigram file was built with format $version, but this reader expects " +
-                        "$BIGRAM_FORMAT_VERSION. Run \"npm run build:bigrams\" to regenerate it.",
+                        "$BIGRAM_FORMAT_VERSION.",
                 )
             }
 
@@ -235,7 +235,7 @@ class BigramTable private constructor(
 
         private fun malformed(reason: String) =
             BigramFormatException(
-                "The bigram file is malformed or truncated ($reason). Run \"npm run build:bigrams\" to regenerate it.",
+                "The bigram file is malformed or truncated ($reason).",
             )
     }
 }

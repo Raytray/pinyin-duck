@@ -2,6 +2,8 @@ package dev.pinyinduck.android.ime
 
 import android.view.KeyEvent
 import android.view.inputmethod.EditorInfo
+import dev.pinyinduck.android.R
+import dev.pinyinduck.android.ime.KeyRouting.EnterLabel
 import dev.pinyinduck.android.ui.KeyAction
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -299,34 +301,34 @@ class KeyRoutingTest {
     fun enterIsLabelledWithTheFieldAction() {
         val labels =
             mapOf(
-                EditorInfo.IME_ACTION_SEARCH to "Search",
-                EditorInfo.IME_ACTION_SEND to "Send",
-                EditorInfo.IME_ACTION_GO to "Go",
-                EditorInfo.IME_ACTION_NEXT to "Next",
-                EditorInfo.IME_ACTION_DONE to "Done",
-                EditorInfo.IME_ACTION_PREVIOUS to "Prev",
+                EditorInfo.IME_ACTION_SEARCH to R.string.enter_search,
+                EditorInfo.IME_ACTION_SEND to R.string.enter_send,
+                EditorInfo.IME_ACTION_GO to R.string.enter_go,
+                EditorInfo.IME_ACTION_NEXT to R.string.enter_next,
+                EditorInfo.IME_ACTION_DONE to R.string.enter_done,
+                EditorInfo.IME_ACTION_PREVIOUS to R.string.enter_previous,
             )
         for ((action, label) in labels) {
-            assertEquals(label, KeyRouting.enterLabel(action or EditorInfo.IME_FLAG_NO_FULLSCREEN))
+            assertEquals(EnterLabel.Action(label), KeyRouting.enterLabel(action or EditorInfo.IME_FLAG_NO_FULLSCREEN))
         }
     }
 
     @Test
     fun enterUsesTheFieldsOwnActionLabel() {
-        assertEquals("Reply", KeyRouting.enterLabel(EditorInfo.IME_ACTION_SEND, "Reply"))
+        assertEquals(EnterLabel.Custom("Reply"), KeyRouting.enterLabel(EditorInfo.IME_ACTION_SEND, "Reply"))
     }
 
     @Test
     fun enterStaysPlainWithoutAnAction() {
-        assertEquals("↵", KeyRouting.enterLabel(null))
-        assertEquals("↵", KeyRouting.enterLabel(EditorInfo.IME_ACTION_NONE))
-        assertEquals("↵", KeyRouting.enterLabel(EditorInfo.IME_ACTION_UNSPECIFIED, "Reply"))
+        assertEquals(EnterLabel.Return, KeyRouting.enterLabel(null))
+        assertEquals(EnterLabel.Return, KeyRouting.enterLabel(EditorInfo.IME_ACTION_NONE))
+        assertEquals(EnterLabel.Return, KeyRouting.enterLabel(EditorInfo.IME_ACTION_UNSPECIFIED, "Reply"))
     }
 
     @Test
     fun enterStaysPlainWhereItTypesANewline() {
         val multiline = EditorInfo.IME_ACTION_NEXT or EditorInfo.IME_FLAG_NO_ENTER_ACTION
-        assertEquals("↵", KeyRouting.enterLabel(multiline))
-        assertEquals("↵", KeyRouting.enterLabel(multiline, "Reply"))
+        assertEquals(EnterLabel.Return, KeyRouting.enterLabel(multiline))
+        assertEquals(EnterLabel.Return, KeyRouting.enterLabel(multiline, "Reply"))
     }
 }

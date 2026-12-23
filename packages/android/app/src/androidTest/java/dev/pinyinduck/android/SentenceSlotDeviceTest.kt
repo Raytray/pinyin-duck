@@ -18,7 +18,7 @@ import org.junit.runner.RunWith
 import kotlin.math.roundToInt
 
 /**
- * The Sentence candidate's double-width slot in the strip, measured on a device.
+ * The Sentence candidate's slot in the strip, measured on a device.
  *
  * Robolectric has no real CJK font metrics, so whether the word blocks and chips really fit is
  * only known here. Every bound comes from `UiObject2.visibleBounds`, at the default font scale.
@@ -27,7 +27,7 @@ import kotlin.math.roundToInt
  * slot shows exactly the chips that state should: if the dictionary or ranking drifts so the
  * input lands in another state, it fails saying so, rather than on a confusing bounds diff.
  * The inputs were picked on the `pixel6api36` managed device (1080 px wide, 2.625 px per dp),
- * where the slot's content area is about 124 dp.
+ * where the slot is at most 65% of the strip, about 254 dp of content.
  */
 @RunWith(AndroidJUnit4::class)
 class SentenceSlotDeviceTest {
@@ -269,30 +269,28 @@ class SentenceSlotDeviceTest {
             SlotState("woxiangv", "Sentence 我想, wǒ xiǎng, then ü", SlotChips.LEFTOVER_ONLY)
 
         /**
-         * "+N" chip only: 我想喝咖啡 is a full sentence whose glosses make 喝 and 咖啡 overflow,
-         * so the slot shows 我 想 "+2". (The ticket guessed this input would fit; on the Pixel 6
-         * it does not.)
+         * "+N" chip only: 我想喝咖啡也想喝茶 is a full sentence of seven words, more than the slot
+         * holds.
          */
         val COUNT_ONLY =
-            SlotState("woxianghekafei", "Sentence 我想喝咖啡, ", SlotChips.MORE_ONLY)
+            SlotState("woxianghekafeiyexianghecha", "Sentence 我想喝咖啡也想喝茶, ", SlotChips.MORE_ONLY)
 
         /**
-         * Both chips: the same sentence then "v", so it is partial and overflows. Also the long
-         * input for the sentence card checks (`SentenceCardDeviceTest`).
+         * Both chips: the same sentence then "v", so it is partial and overflows.
          */
         val BOTH_CHIPS =
-            SlotState("woxianghekafeiv", "Sentence 我想喝咖啡, wǒ xiǎng hē kā fēi, then ü", SlotChips.BOTH)
+            SlotState(
+                "woxianghekafeiyexianghechav",
+                "Sentence 我想喝咖啡也想喝茶, wǒ xiǎng hē kā fēi yě xiǎng hē chá, then ü",
+                SlotChips.BOTH,
+            )
 
         /*
-         * In landscape the slot is 294 dp wide on a Pixel 6 and 312 dp on a Pixel 10 Pro (both read
-         * from the `SlotGeometry` log), against about 124 dp of content in portrait, so the portrait
-         * inputs fit without a chip. What overflows is the number of words, not the letters: a word
-         * block is as wide as its gloss, up to 44 dp, so many one-syllable words take far more room
-         * than a few longer ones. The input below is ten words in 18 letters (the keyboard composes
-         * 20 at most): at the 44 dp cap that is roughly 470 dp of blocks, an estimate, not a
-         * measurement. The first landscape input, six words in 18 letters, measured about 270 dp: it
-         * overflowed the Pixel 6's slot but fit the Pixel 10 Pro's. If the sentence stops being this
-         * one, the test says so and asks for a new input; pick one with at least as many words.
+         * In landscape the strip shares the composition bar's row, and the slot is at most 65% of
+         * what the pinyin and the buttons leave. What overflows is the number of words, not the
+         * letters: a word block is as wide as its gloss, up to 72 dp, so many one-syllable words
+         * take far more room than a few longer ones. If the sentence stops being this one, the
+         * test says so and asks for a new input; pick one with at least as many words.
          */
 
         /** Both chips in landscape: ten words of one to three letters, then "v". */

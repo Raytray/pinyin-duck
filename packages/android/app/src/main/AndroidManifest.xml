@@ -29,7 +29,8 @@
         <activity
             android:name=".ime.SettingsActivity"
             android:exported="true"
-            android:label="@string/settings_title">
+            android:label="@string/settings_title"
+            android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />

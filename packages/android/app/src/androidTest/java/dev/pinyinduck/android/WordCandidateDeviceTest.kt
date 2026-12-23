@@ -9,7 +9,7 @@ import org.junit.runner.RunWith
 
 /**
  * The ordinary candidate strip on a device, without the Sentence slot: committing a word,
- * opening the Expanded candidate list, and clearing the composition with ✕. Robolectric
+ * opening the Expanded candidate list, and clearing the composition with the clear button. Robolectric
  * covers these with a fake `InputConnection`; here the field is Settings search.
  *
  * The input is [INPUT] (`nihao`), whose first candidate is [WORD]. [typeAndWaitForWord]
@@ -38,10 +38,10 @@ class WordCandidateDeviceTest {
         keyboard.openSettingsSearch()
         typeAndWaitForWord()
 
-        keyboard.tapText("▴", "No ▴ button to open the Expanded candidate list")
+        keyboard.waitForDescription("Show all candidates", "No button to open the Expanded candidate list").click()
 
         keyboard.waitForTextContaining(" match", "The Expanded candidate list did not open: no match count")
-        keyboard.waitForText("▾", "The composition bar's ▴ did not turn into the ▾ that closes the list")
+        keyboard.waitForDescription("Show the candidate strip", "The button that opened the list did not turn into the one that closes it")
         assertEquals("Opening the list changed the field", INPUT, keyboard.fieldText())
     }
 

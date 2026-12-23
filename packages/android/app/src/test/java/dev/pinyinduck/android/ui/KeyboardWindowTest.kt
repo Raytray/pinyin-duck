@@ -38,6 +38,7 @@ import dev.pinyinduck.android.engine.DetailViewSense
 import dev.pinyinduck.android.ime.KeyboardUiState
 import dev.pinyinduck.android.ime.OpenDetail
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
@@ -266,8 +267,7 @@ class KeyboardWindowTest {
         val overLast = compose.onNodeWithTag(DETAIL_BUBBLE_TAG).getBoundsInRoot()
 
         assertTrue("the bubble stayed at ${overFirst.left} rather than moving right", overLast.left > overFirst.left)
-        // Clamped at the right edge, it ends where its margin says.
-        assertEquals(compose.onRoot().getBoundsInRoot().right - 10.dp, overLast.right)
+        assertBubbleOverAnchorAndInsideWindow("四")
     }
 
     private fun assertBubbleOverAnchorAndInsideWindow(anchorText: String) {
@@ -285,6 +285,18 @@ class KeyboardWindowTest {
     }
 
     // --- closing and committing -----------------------------------------------------
+
+    @Test
+    fun theBubblesCloseButtonHasAFullTouchTargetClearOfUse() {
+        show(Recorder(), candidates = listOf(CAT), detail = OpenDetail(0, CAT, CAT_VIEW))
+
+        val close = compose.onNodeWithTag(DETAIL_CLOSE_TAG).fetchSemanticsNode()
+        val use = compose.onNodeWithText("Use 猫").fetchSemanticsNode().boundsInRoot
+        val target = close.touchBoundsInRoot
+        val least = with(compose.density) { 48.dp.toPx() }
+        assertTrue("$target is under 48 dp", target.width >= least && target.height >= least)
+        assertFalse("$target overlaps Use at $use", target.overlaps(use))
+    }
 
     @Test
     fun aTapOnTheAppAreaClosesTheBubble() {

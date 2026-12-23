@@ -18,7 +18,9 @@ data class KeyboardUiState(
     val loading: Boolean = true,
     /** Why the dictionary could not be opened, or null when it is fine. */
     val dictionaryError: String? = null,
-    /** Entries available, shown in the settings screen. */
+    /** Whether the idle bar still explains how to type: only the first few uses do. */
+    val showHint: Boolean = true,
+    /** Entries available in the dictionary. */
     val dictionaryEntries: Int = 0,
     /** The pinyin being composed, which is also what is in the editor. */
     val buffer: String = "",
@@ -31,6 +33,8 @@ data class KeyboardUiState(
     val shift: Boolean = false,
     val capsLock: Boolean = false,
     val layout: KeyLayout = KeyLayout.LETTERS,
+    /** Changes with each new field and each time the keyboard is put away, so the grid can close its popup. */
+    val field: Int = 0,
     /** The field takes text as typed (email, URL, password), so the letter page keeps ASCII `,` `.`. */
     val direct: Boolean = false,
     /** The field's `imeOptions`, which decide what Enter does and so what it says (#96). */
@@ -49,7 +53,7 @@ data class KeyboardUiState(
     val fixedWords: List<FixedWord> = emptyList(),
 ) {
     /** What the Enter key says, from the field's action. */
-    val enterLabel: String get() = KeyRouting.enterLabel(imeOptions, actionLabel)
+    val enterLabel: KeyRouting.EnterLabel get() = KeyRouting.enterLabel(imeOptions, actionLabel)
 
     /** Whether the Candidate detail bubble is open. */
     val detailOpen: Boolean get() = detail != null

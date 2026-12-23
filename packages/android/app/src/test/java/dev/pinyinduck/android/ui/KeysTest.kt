@@ -1,5 +1,6 @@
 package dev.pinyinduck.android.ui
 
+import dev.pinyinduck.android.R
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
@@ -113,7 +114,7 @@ class KeysTest {
     fun theToneRowEntersTonesOneToFiveInOrder() {
         assertEquals(listOf(1, 2, 3, 4, 5), toneRow.map { (it.action as KeyAction.Digit).value })
         assertEquals(listOf("ˉ", "ˊ", "ˇ", "ˋ", "·"), toneRow.map { it.label })
-        assertTrue("every tone key needs a spoken name", toneRow.all { !it.description.isNullOrBlank() })
+        assertTrue("every tone key needs a spoken name", toneRow.all { it.description != null })
     }
 
     @Test
@@ -224,8 +225,8 @@ class KeysTest {
         val chinese = keyRows(KeyLayout.LETTERS, shift = false).flatten()
 
         assertEquals(listOf(",", "."), english.map { it.action }.filterIsInstance<KeyAction.Symbol>().map { it.value })
-        assertEquals(ENGLISH_SPACE_LABEL, english.first { it.action is KeyAction.Space }.label)
-        assertEquals(CHINESE_SPACE_LABEL, chinese.first { it.action is KeyAction.Space }.label)
+        assertEquals(R.string.key_space_english, english.first { it.action is KeyAction.Space }.labelRes)
+        assertEquals(R.string.key_space_chinese, chinese.first { it.action is KeyAction.Space }.labelRes)
     }
 
     @Test

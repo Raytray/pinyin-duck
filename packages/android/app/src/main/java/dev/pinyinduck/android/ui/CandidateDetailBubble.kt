@@ -2,6 +2,7 @@ package dev.pinyinduck.android.ui
 
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.layout.Arrangement
@@ -15,6 +16,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -30,12 +32,14 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.paneTitle
@@ -50,6 +54,7 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import dev.pinyinduck.android.R
 import dev.pinyinduck.android.engine.Candidate
 import dev.pinyinduck.android.engine.DetailGroup
 import dev.pinyinduck.android.engine.DetailViewSense
@@ -151,14 +156,15 @@ fun CandidateDetailBubble(
     val candidate = detail.candidate
     val headingFocus = remember { FocusRequester() }
     LaunchedEffect(detail.index, candidate) { runCatching { headingFocus.requestFocus() } }
+    val title = stringResource(R.string.details_for, candidate.hanzi, candidate.pinyinMarks)
 
     Column(
         modifier =
             modifier
                 .testTag(DETAIL_BUBBLE_TAG)
-                .semantics { paneTitle = "Details for ${candidate.hanzi} ${candidate.pinyinMarks}" }
+                .semantics { paneTitle = title }
                 .clip(RoundedCornerShape(14.dp))
-                .background(DuckColors.SpecialKey)
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                 .padding(horizontal = 12.dp, vertical = 8.dp),
     ) {
         if (candidate.isSentence) {
@@ -180,7 +186,7 @@ fun CandidateDetailBubble(
                 candidate.isSentence -> SentenceSections(detail, scroll)
                 view == null -> {
                     if (candidate.shortGloss.isNotEmpty()) DetailLine(candidate.shortGloss)
-                    DetailLine("Couldn't load details", color = DuckColors.Accent)
+                    DetailLine(stringResource(R.string.detail_unavailable), color = MaterialTheme.colorScheme.primary)
                 }
                 else -> view.groups.forEach { DetailGroupLines(it) }
             }
@@ -201,11 +207,11 @@ private fun WordHeader(
         Heading(candidate.hanzi, headingFocus)
         Spacer(Modifier.width(8.dp))
         Column(modifier = Modifier.weight(1f)) {
-            Text(text = candidate.pinyinMarks, color = DuckColors.PrimaryText, fontSize = 14.sp)
-            detail.view?.counterpart?.let { Text(text = it, color = DuckColors.SecondaryText, fontSize = 13.sp) }
+            Text(text = candidate.pinyinMarks, color = MaterialTheme.colorScheme.onSurface, fontSize = 14.sp)
+            detail.view?.counterpart?.let { Text(text = it, color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 13.sp) }
         }
         UseButton(candidate.hanzi, onUse)
-        Spacer(Modifier.width(4.dp))
+        Spacer(Modifier.width(CLOSE_GAP))
         CloseButton(onClose)
     }
 }
@@ -228,21 +234,24 @@ private fun SentenceHeader(
     Row(verticalAlignment = Alignment.CenterVertically) {
         Heading(sentence.hanzi, headingFocus, modifier = Modifier.weight(1f), fontSize = 22.sp)
         Spacer(Modifier.width(8.dp))
-        UseButton(sentence.hanzi, onUse, label = "Use")
-        Spacer(Modifier.width(4.dp))
+        UseButton(sentence.hanzi, onUse, label = stringResource(R.string.use))
+        Spacer(Modifier.width(CLOSE_GAP))
         CloseButton(onClose)
     }
+    val secondary = MaterialTheme.colorScheme.onSurfaceVariant
+    val then =
+        if (sentence.remainingPinyin.isEmpty()) "" else stringResource(R.string.then_compose, sentence.remainingPinyin)
     Text(
         text =
             buildAnnotatedString {
                 append(sentence.pinyinMarks)
                 if (sentence.remainingPinyin.isNotEmpty()) {
-                    withStyle(SpanStyle(color = DuckColors.SecondaryText, fontStyle = FontStyle.Italic, fontSize = 12.sp)) {
-                        append("  then compose ‘${sentence.remainingPinyin}’")
+                    withStyle(SpanStyle(color = secondary, fontStyle = FontStyle.Italic, fontSize = 12.sp)) {
+                        append("  $then")
                     }
                 }
             },
-        color = DuckColors.PrimaryText,
+        color = MaterialTheme.colorScheme.onSurface,
         fontSize = 14.sp,
         modifier = Modifier.padding(bottom = 4.dp),
     )
@@ -257,7 +266,7 @@ private fun Heading(
 ) {
     Text(
         text = hanzi,
-        color = DuckColors.PrimaryText,
+        color = MaterialTheme.colorScheme.onSurface,
         fontSize = fontSize,
         modifier =
             modifier
@@ -272,20 +281,21 @@ private fun Heading(
 private fun UseButton(
     hanzi: String,
     onUse: () -> Unit,
-    label: String = "Use $hanzi",
+    label: String = stringResource(R.string.use_candidate, hanzi),
 ) {
+    val description = stringResource(R.string.use_candidate, hanzi)
     Box(
         modifier =
             Modifier
                 .clip(RoundedCornerShape(6.dp))
-                .background(DuckColors.Accent.copy(alpha = 0.85f))
+                .background(MaterialTheme.colorScheme.primary)
                 .clickable(role = Role.Button, onClick = onUse)
-                .then(if (label != "Use $hanzi") Modifier.semantics { contentDescription = "Use $hanzi" } else Modifier)
+                .then(if (label != description) Modifier.semantics { contentDescription = description } else Modifier)
                 .padding(horizontal = 10.dp, vertical = 7.dp),
     ) {
         Text(
             text = label,
-            color = DuckColors.Background,
+            color = MaterialTheme.colorScheme.onPrimary,
             fontSize = 13.sp,
             fontWeight = FontWeight.Bold,
             maxLines = 1,
@@ -294,8 +304,15 @@ private fun UseButton(
     }
 }
 
+/**
+ * Between "Use" and ✕. The ✕ is drawn at 34 dp, and Compose stretches its touch target 7 dp each
+ * way to make 48, so anything closer would put that target over "Use".
+ */
+private val CLOSE_GAP = 8.dp
+
 @Composable
 private fun CloseButton(onClose: () -> Unit) {
+    val description = stringResource(R.string.cd_close)
     Box(
         modifier =
             Modifier
@@ -303,10 +320,10 @@ private fun CloseButton(onClose: () -> Unit) {
                 .size(34.dp)
                 .clip(RoundedCornerShape(6.dp))
                 .clickable(role = Role.Button, onClick = onClose)
-                .semantics { contentDescription = "Close" },
+                .semantics { contentDescription = description },
         contentAlignment = Alignment.Center,
     ) {
-        Text(text = "✕", color = DuckColors.PrimaryText, fontSize = 15.sp, modifier = Modifier.clearAndSetSemantics {})
+        SymbolIcon(R.drawable.ic_close, tint = MaterialTheme.colorScheme.onSurface, size = 20.sp)
     }
 }
 
@@ -331,8 +348,9 @@ private fun SentenceSections(
     LaunchedEffect(focus, focusTop) { focusTop?.let { scroll.scrollTo(it) } }
 
     if (detail.wordViews.size < words.size || detail.wordViews.any { it == null }) {
-        DetailLine("Couldn't load details", color = DuckColors.Accent)
+        DetailLine(stringResource(R.string.detail_unavailable), color = MaterialTheme.colorScheme.primary)
     }
+    val colors = MaterialTheme.colorScheme
     words.forEachIndexed { i, word ->
         val view = detail.wordViews.getOrNull(i)
         val focused = i == focus
@@ -344,19 +362,20 @@ private fun SentenceSections(
                     .testTag(DETAIL_WORD_TAG)
                     .semantics { selected = focused }
                     .clip(RoundedCornerShape(8.dp))
-                    .background(if (focused) DuckColors.Accent.copy(alpha = 0.16f) else DuckColors.Key.copy(alpha = 0.5f))
+                    .background(if (focused) colors.surfaceBright else colors.surfaceContainer)
+                    .then(if (focused) Modifier.border(2.dp, colors.primary, RoundedCornerShape(8.dp)) else Modifier)
                     .padding(horizontal = 8.dp, vertical = 6.dp),
         ) {
             Row(
                 verticalAlignment = Alignment.Bottom,
                 modifier = Modifier.semantics(mergeDescendants = true) { heading() },
             ) {
-                Text(text = word.hanzi, color = DuckColors.PrimaryText, fontSize = 20.sp)
+                Text(text = word.hanzi, color = colors.onSurface, fontSize = 20.sp)
                 Spacer(Modifier.width(8.dp))
-                Text(text = word.pinyinMarks, color = DuckColors.PrimaryText, fontSize = 13.sp)
+                Text(text = word.pinyinMarks, color = colors.onSurface, fontSize = 13.sp)
                 view?.counterpart?.let {
                     Spacer(Modifier.width(6.dp))
-                    Text(text = it, color = DuckColors.SecondaryText, fontSize = 12.sp)
+                    Text(text = it, color = colors.onSurfaceVariant, fontSize = 12.sp)
                 }
             }
             if (view == null) {
@@ -366,7 +385,7 @@ private fun SentenceSections(
                     group.heading?.let {
                         Text(
                             text = it,
-                            color = DuckColors.PrimaryText,
+                            color = colors.onSurface,
                             fontSize = 15.sp,
                             modifier = Modifier.padding(top = 2.dp),
                         )
@@ -374,7 +393,7 @@ private fun SentenceSections(
                     group.partOfSpeech?.let { DetailLine(it, italic = true) }
                     group.senses.take(SENSES_PER_GROUP).forEach { SenseLine(it) }
                     val hidden = group.senses.size - SENSES_PER_GROUP
-                    if (hidden > 0) DetailLine("+$hidden more", color = DuckColors.Accent.copy(alpha = 0.8f))
+                    if (hidden > 0) DetailLine(pluralStringResource(R.plurals.more_senses, hidden, hidden), color = colors.primary)
                 }
             }
         }
@@ -386,19 +405,19 @@ private fun DetailGroupLines(group: DetailGroup) {
     group.heading?.let {
         Text(
             text = it,
-            color = DuckColors.PrimaryText,
+            color = MaterialTheme.colorScheme.onSurface,
             fontSize = 17.sp,
             modifier = Modifier.padding(top = 4.dp).semantics { heading() },
         )
     }
     group.partOfSpeech?.let { DetailLine(it, italic = true) }
-    group.tags.forEach { DetailLine(it, color = DuckColors.Accent) }
+    group.tags.forEach { DetailLine(it, color = MaterialTheme.colorScheme.primary) }
     group.senses.forEach { SenseLine(it) }
     if (group.measureWords.isNotEmpty()) {
         Row(modifier = Modifier.semantics(mergeDescendants = true) {}) {
-            Text(text = "Measure words", color = DuckColors.SecondaryText, fontSize = 12.sp)
+            Text(text = stringResource(R.string.measure_words), color = MaterialTheme.colorScheme.onSurfaceVariant, fontSize = 12.sp)
             Spacer(Modifier.width(6.dp))
-            Text(text = group.measureWords.joinToString(" · "), color = DuckColors.PrimaryText, fontSize = 13.sp)
+            Text(text = group.measureWords.joinToString(" · "), color = MaterialTheme.colorScheme.onSurface, fontSize = 13.sp)
         }
     }
 }
@@ -408,14 +427,14 @@ private fun SenseLine(sense: DetailViewSense) {
     Row(modifier = Modifier.semantics(mergeDescendants = true) {}) {
         Text(
             text = sense.number.toString(),
-            color = DuckColors.SecondaryText,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
             fontSize = 13.sp,
             modifier = Modifier.width(18.dp),
         )
         Text(
             text = sense.text,
             // A proper noun sense (a name, a place) reads as secondary, as on web.
-            color = if (sense.proper) DuckColors.SecondaryText else DuckColors.PrimaryText,
+            color = if (sense.proper) MaterialTheme.colorScheme.onSurfaceVariant else MaterialTheme.colorScheme.onSurface,
             fontStyle = if (sense.proper) FontStyle.Italic else FontStyle.Normal,
             fontSize = 13.sp,
         )
@@ -425,7 +444,7 @@ private fun SenseLine(sense: DetailViewSense) {
 @Composable
 private fun DetailLine(
     text: String,
-    color: androidx.compose.ui.graphics.Color = DuckColors.SecondaryText,
+    color: Color = MaterialTheme.colorScheme.onSurfaceVariant,
     italic: Boolean = false,
 ) {
     Text(text = text, color = color, fontSize = 12.sp, fontStyle = if (italic) FontStyle.Italic else FontStyle.Normal)

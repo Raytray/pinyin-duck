@@ -146,6 +146,16 @@ class PinyinDuckSessionTest {
         assertEquals("你好", editor.text.toString())
     }
 
+    // A long-pressed digit (#159) goes to the session as a symbol, not as a tone number.
+    @Test
+    fun aLongPressedDigitCommitsTheHighlightedCandidateAndThenTypesTheDigit() {
+        type("nihao")
+        session.typePunctuation("1")
+
+        assertEquals("你好1", editor.text)
+        assertFalse(session.isComposing)
+    }
+
     @Test
     fun spaceCommitsTheTopCandidate() {
         type("nihao")

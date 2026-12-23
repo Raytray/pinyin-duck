@@ -23,7 +23,7 @@ cd packages/android
 
 `npm run build:dict` writes `packages/web/public/dictionary.btree` and `detail.bin` beside it, from the same build. Both are gitignored, and the Android build copies them into the APK, so Gradle stops with an error naming that command if either file is missing. At runtime the keyboard refuses a `detail.bin` whose build id differs from the dictionary's, and says to rebuild both.
 
-`npm run build:bigrams` writes `bigrams.bin` to the same folder, and the build copies it too when it is there. It is optional: without it the keyboard still offers Sentence candidates, scored on unigram frequencies alone. A `bigrams.bin` that is there but unreadable fails the load, and the message says to rerun that command.
+`npm run build:bigrams` writes `bigrams.bin` to the same folder, and the build copies it too when it is there. It is optional: without it the keyboard still offers Sentence candidates, scored on unigram frequencies alone. A `bigrams.bin` that is there but unreadable fails the load, and a debug build says to rerun that command.
 
 The APK is written to:
 
@@ -58,11 +58,11 @@ Or copy the APK to the device and install it from there.
 
 ## Enable the keyboard
 
-1. Open Settings → System → Languages & input → On-screen keyboard (the exact path varies by manufacturer).
-2. Enable PinyinDuck.
-3. In a text field, switch to PinyinDuck with the keyboard switcher.
+Open **PinyinDuck settings** from the launcher and follow the two steps at the top: **Turn on PinyinDuck** opens the system's keyboard list, and **Switch to PinyinDuck** opens the input method picker. Then try it in the field below them: type `nihao` and press `Space` for 你好.
 
-The app also installs a **PinyinDuck settings** launcher icon. It has a shortcut to the system keyboard settings, the default script (Simplified or Traditional), whether the dictionary loaded, and the dictionary credits.
+Without the app: open Settings → System → Languages & input → On-screen keyboard (the exact path varies by manufacturer), turn on PinyinDuck, and switch to it with the keyboard switcher in any text field.
+
+Below the steps, the app has the default script (Simplified or Traditional), the theme (follow the system, light or dark, and on Android 12 and later the wallpaper's colours), the keyboard height (Short, Normal or Tall), a number row, vibration and sound on key press, whether the dictionary loaded, and, on a screen of their own, the credits for the dictionary and the icons.
 
 ## Use
 
@@ -78,9 +78,16 @@ The app also installs a **PinyinDuck settings** launcher icon. It has a shortcut
 - In landscape, the keys are hidden while the Expanded candidate list is open, which leaves the list room; they come back when it closes.
 - `Backspace` removes the last pinyin character, or deletes before the cursor when you're not composing.
 - `↵` sends the field's action (Search, Send, Done) or a newline. It doesn't commit a candidate.
-- The 简/繁 button switches between Simplified and Traditional without losing the composition. ▴ expands the candidate strip into a full list.
+- In landscape the composition bar and the candidate strip share a row and the keys are lower, so that the keyboard takes at most 55% of the screen. The settings choose Short, Normal or Tall keys; in landscape they are never taller than that limit allows.
+- Swipe the candidate strip to see more. The highlighted candidate stays on screen: an arrow key scrolls to it, and a swipe that leaves it behind moves the highlight along.
+- The 简/繁 button switches between Simplified and Traditional without losing the composition. While composing on the letter page the tone keys take its place; ▴ expands the candidate strip into a full list, where the button is again.
 - `，` and `。` are on the letter page, and `？！` opens the Chinese punctuation page (`？！、：；“”‘’《》（）【】「」……——·`). Punctuation while composing commits the highlighted candidate first, as `Space` does, so `nihao` then `。` types 你好。 Pinyin the candidate didn't cover is kept as text before the mark. To abandon the pinyin instead, use ✕ or `↵`.
 - Long-press the space bar to switch between Chinese and English mode. The space bar names the mode (`中文` or `English`). In English mode letters and digits are typed as plain Latin text, case included, with no composition or candidates, and the letter page has ASCII `,` `.`; `Space` only inserts a space. Switching to English mode first commits the highlighted candidate, as punctuation does. Each new field starts in Chinese mode, and fields that are always Latin (password, email, URL) ignore the toggle.
+- Slide along the space bar to move the cursor, a character at a time. A slide types no space. While pinyin is composing the slide does nothing: the composition has to stay at the cursor.
+- Long-press `q` to `p` to type 1 to 0. This types the digit itself, not a tone number: while composing it commits the highlighted candidate first, as punctuation does.
+- Long-press the comma or full stop for more marks, then slide to one, or lift and tap one.
+- A screen reader offers the digits and marks as custom actions on their keys.
+- The settings can add a number row above the letters, except on a phone in landscape, where there is no height for it. Its keys are the ones on `?123`, so while composing 1 to 5 are tone numbers.
 - `?123` and `?#+=` switch to the number and symbol pages, which keep the ASCII punctuation (`, . ? ! ' "` and the rest). Those marks also commit the highlighted candidate first.
 
 The keyboard skips pinyin in fields where it would get in the way. Password, email and URL fields get letters typed directly, with no composition or candidates. Number, phone and date fields open on the number page.
@@ -121,11 +128,11 @@ The layout checks of `SentenceSlotDeviceTest` and `SentenceCardDeviceTest` also 
 
 Landscape differs from portrait in three ways:
 
-- The slot is about 294 dp wide in landscape against about 124 dp in portrait, so the landscape slot states use their own inputs.
+- The strip shares the composition bar's row in landscape, so the landscape slot state has its own input.
 - The landscape card check does not require the word blocks to wrap, because they fit one row at 2400 px.
 - The keyboard hides its keys while the Expanded candidate list is open, which leaves the card and its word menu room.
 
-The "+N chip only" state has no landscape check, because overflowing the slot with a full sentence takes more than 20 letters.
+The "+N chip only" state has no landscape check.
 
 Each test first checks that its input still gives the sentence it expects (and, for the slot, the chips of its state), so a dictionary or ranking change fails with a hint to pick a new input rather than with a bounds diff.
 
@@ -159,9 +166,13 @@ The search engine in `engine/` is a Kotlin port of `packages/core/src/index/lazy
 npm run build:parity -w @pinyinduck/core
 ```
 
+## Icons
+
+The keyboard's icons (`res/drawable/ic_*.xml`, apart from the launcher's) are [Material Symbols](https://fonts.google.com/icons) by Google, converted to vector drawables, under the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0). The "About and credits" screen credits them.
+
 ## Troubleshooting
 
 - `Missing …/dictionary.btree` or `Missing …/detail.bin` during the build: run `npm run build:dict` at the repo root.
 - PinyinDuck isn't in the keyboard list: reinstall the APK, then enable it again under On-screen keyboard.
-- The candidate strip shows a dictionary error: the message names the cause and the fix. Usually the APK was built without the dictionary, so run `npm run build:dict` and rebuild.
+- The candidate strip shows a dictionary error: a debug build names the cause and the fix; a release build says to reinstall the app and logs the cause (`adb logcat -s PinyinDuckIme`). Usually the APK was built without the dictionary, so run `npm run build:dict` and rebuild.
 - `check` fails on coverage: open the HTML report, find the class named in the error and add tests for its uncovered branches.

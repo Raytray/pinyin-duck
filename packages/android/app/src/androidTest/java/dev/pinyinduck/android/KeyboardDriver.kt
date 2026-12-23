@@ -102,13 +102,13 @@ class KeyboardDriver {
     }
 
     /**
-     * Drops the composition with the keyboard's ✕ button, back to the state before typing,
+     * Drops the composition with the keyboard's clear button, back to the state before typing,
      * and waits until the field no longer holds [pinyin].
      */
     fun clearComposition(pinyin: String) {
-        device.findObject(onKeyboard().text("✕"))?.click() ?: failTest("No ✕ button on the PinyinDuck keyboard")
+        device.findObject(onKeyboard().desc(CLEAR))?.click() ?: failTest("No \"$CLEAR\" button on the PinyinDuck keyboard")
         if (!device.wait(Until.gone(SEARCH_FIELD.text(pinyin)), TIMEOUT_MS)) {
-            failTest("✕ did not clear \"$pinyin\" from the field")
+            failTest("\"$CLEAR\" did not clear \"$pinyin\" from the field")
         }
         device.waitForIdle()
     }
@@ -227,6 +227,12 @@ class KeyboardDriver {
         waitForText(text, why).click()
     }
 
+    /** Waits for the keyboard's button that a screen reader calls [description], failing with [why] if none appears. */
+    fun waitForDescription(
+        description: String,
+        why: String,
+    ): UiObject2 = device.wait(Until.findObject(onKeyboard().desc(description)), TIMEOUT_MS) ?: failTest(why)
+
     /** Waits for an element of the keyboard whose text contains [part], failing with [why] if none appears. */
     fun waitForTextContaining(
         part: String,
@@ -277,6 +283,7 @@ class KeyboardDriver {
         const val SEARCH_SETTINGS = "android.settings.APP_SEARCH_SETTINGS"
 
         const val LOADING_DICTIONARY = "Loading dictionary…"
+        const val CLEAR = "Clear composition"
 
         // An AutoCompleteTextView, not an EditText, so it is matched by id rather than class.
         const val SEARCH_FIELD_ID = "android:id/search_src_text"

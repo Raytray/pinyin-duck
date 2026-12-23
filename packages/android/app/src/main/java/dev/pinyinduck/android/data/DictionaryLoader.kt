@@ -60,7 +60,7 @@ class OpenedDictionary(
  * The bigram table (`bigrams.bin`) is mapped beside them when it shipped, and handed to the
  * engine for Sentence candidates. It is optional: a build without it searches on unigram
  * frequencies alone. One that shipped but cannot be read fails the load like the others,
- * with a `BigramFormatException` naming the command that rebuilds it.
+ * with a `BigramFormatException`.
  */
 object DictionaryLoader {
     /**
