@@ -168,11 +168,12 @@ describe('buildRimeDictionaries', () => {
     const sidecar = fsState.files.get(stats.glossFile);
     if (sidecar === undefined) throw new Error('missing sidecar');
 
-    // The shape the filter's `require` returns: one delimited string, a parse loop, a table.
-    // A table literal would exceed Lua's 65536-constant limit at corpus scale.
-    expect(sidecar).toContain('local data = "');
-    expect(sidecar).toContain('for text, code, def in data:gmatch');
-    expect(sidecar.trimEnd().endsWith('return gloss')).toBe(true);
+    // The shape the filter's `require` returns: delimited strings per first letter, a
+    // parser and a lazily filled table. A table literal would exceed Lua's 65536-constant
+    // limit at corpus scale.
+    expect(sidecar).toContain('parts["n"] = "');
+    expect(sidecar).toContain('data:gmatch');
+    expect(sidecar).toContain('return function(text, code)');
     // 你好 carries its definition, keyed by the toneless code.
     expect(sidecar).toContain('你好\\tni hao\\tnǐ hǎo · hello / how are you\\n');
     // Every definition came from a dictionary row, so the sidecar is never larger than the
@@ -311,46 +312,52 @@ describe('renderGlossSidecar', () => {
     const lua = renderGlossSidecar(new Map());
     for (const line of DATA_CREDIT_LINES) expect(lua).toContain(`-- ${line}`);
     // Comments only, ahead of the code the filter runs.
-    expect(lua.indexOf('CC BY-SA 4.0')).toBeLessThan(lua.indexOf('local data = '));
+    expect(lua.indexOf('CC BY-SA 4.0')).toBeLessThan(lua.indexOf('local parts = '));
   });
 
-  it('emits the data as one delimited string, sorted for reproducibility', () => {
+  /** The sidecar's strings, decoded from their Lua literals, by first letter. */
+  function partsOf(lua: string): Record<string, string> {
+    const escapes: Record<string, string> = { t: '\t', n: '\n', r: '\r' };
+    return Object.fromEntries(
+      [...lua.matchAll(/^parts\["(.)"\] = "(.*)"$/gm)].map(([, letter, body]) => [
+        letter,
+        body.replace(/\\(.)/g, (_, c: string) => escapes[c] ?? c),
+      ])
+    );
+  }
+
+  it('splits the data by first letter, sorted for reproducibility, with ü written as v', () => {
     const gloss = new Map([
       ['你好', new Map([['ni hao', 'nǐ hǎo · hello']])],
       ['绿', new Map([['lü', 'lǜ · green'], ['lu', 'lù · used in names']])],
     ]);
     const lua = renderGlossSidecar(gloss);
-    // The shape the filter's `require` returns: one string constant, a parse loop, a table.
-    expect(lua).toContain('local data = "');
-    expect(lua).toContain('for text, code, def in data:gmatch');
-    expect(lua.trimEnd().endsWith('return gloss')).toBe(true);
-    // Decode the Lua string and check the rows: 你好 sorts before 绿, and within 绿 the
-    // codes sort lu before lü.
-    const data = lua
-      .split('\n')
-      .find((line) => line.startsWith('local data = '))!
-      .slice('local data = '.length)
-      .replace(/^"|"$/g, '')
-      .replace(/\\t/g, '\t')
-      .replace(/\\n/g, '\n')
-      .replace(/\\r/g, '\r')
-      .replace(/\\"/g, '"')
-      .replace(/\\\\/g, '\\');
-    expect(data).toBe(
-      '你好\tni hao\tnǐ hǎo · hello\n' + '绿\tlu\tlù · used in names\n' + '绿\tlü\tlǜ · green\n'
-    );
+    // 你好 sorts before 绿, and within 绿 the codes sort lu before lv.
+    expect(partsOf(lua)).toEqual({
+      l: '绿\tlu\tlù · used in names\n绿\tlv\tlǜ · green\n',
+      n: '你好\tni hao\tnǐ hǎo · hello\n',
+    });
+    expect(lua.indexOf('parts["l"]')).toBeLessThan(lua.indexOf('parts["n"]'));
+  });
+
+  it('keeps the ü gloss when a text has both a ü and a v spelling of one code', () => {
+    for (const codes of [['lü', 'lv'], ['lv', 'lü']]) {
+      const byCode = new Map(codes.map((code) => [code, `gloss of ${code}`]));
+      const lua = renderGlossSidecar(new Map([['绿', byCode]]));
+      expect(partsOf(lua)).toEqual({ l: '绿\tlv\tgloss of lü\n' });
+    }
   });
 
   it('escapes quotes and backslashes so a definition can never break the Lua string', () => {
     const gloss = new Map([['say', new Map([['shuo', 'he said "hi" \\ twice']])]]);
     const lua = renderGlossSidecar(gloss);
-    expect(lua).toContain('local data = "say\\tshuo\\the said \\"hi\\" \\\\ twice\\n"');
+    expect(lua).toContain('parts["s"] = "say\\tshuo\\the said \\"hi\\" \\\\ twice\\n"');
   });
 
-  it('emits an empty data string when no entry carries a definition', () => {
+  it('emits no data string when no entry carries a definition', () => {
     const lua = renderGlossSidecar(new Map());
-    expect(lua).toContain('local data = ""');
-    expect(lua.trimEnd().endsWith('return gloss')).toBe(true);
+    expect(partsOf(lua)).toEqual({});
+    expect(lua).toContain('return function(text, code)');
   });
 });
 
@@ -455,6 +462,18 @@ describe('cli output', () => {
     const output = logs.join('\n');
     expect(output).toContain('[windows] Weasel');
     expect(output).toContain('[macos] Squirrel');
+    for (const platform of ['windows', 'macos'] as const) {
+      expect(fsState.files.get(path.join(platformRimeDir(platform), 'manifest.txt'))).toBe(
+        [
+          'pinyinduck.schema.yaml',
+          'pinyinduck_trad.schema.yaml',
+          'lua/pinyinduck_gloss_filter.lua',
+          'pinyinduck.dict.yaml',
+          'pinyinduck_trad.dict.yaml',
+          'lua/pinyinduck_gloss.lua',
+        ].join('\n')
+      );
+    }
     // Walked once: the second platform gets copies, not a second pass over the asset.
     expect(logs.filter((line) => line.includes('source ')).length).toBe(1);
     for (const name of ['pinyinduck.dict.yaml', 'pinyinduck_trad.dict.yaml', 'lua/pinyinduck_gloss.lua']) {

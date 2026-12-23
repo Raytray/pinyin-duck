@@ -90,27 +90,27 @@ function parseStrict(text: string, what: string): Document {
 }
 
 /**
- * Finds the list the user's patch already uses for `path`, in Rime's order of effect.
+ * The places a patch can put the list at `path`, with what is in each, in Rime's order of
+ * effect: a replacement (`schema_list:`), an append (`schema_list/+:`), and for a nested
+ * path the list inside a replaced parent map (`switcher: { save_options: }`).
+ */
+function listPlaces(patch: YAMLMap, path: string): { key: string; value: unknown }[] {
+  const places = [path, `${path}/+`].map((key) => ({ key, value: patch.get(key, true) as unknown }));
+  if (path.includes('/')) places.push({ key: path, value: patch.getIn(path.split('/'), true) });
+  return places;
+}
+
+/**
+ * Finds the list the user's patch already uses for `path`.
  *
- * A replacement (`schema_list:`) wins over an append, since appending next to a
- * replacement would be applied after it anyway and splits the user's list in two. The
- * nested form (`switcher: { save_options: }`) is a replacement of the parent map, so the
- * list inside it is what Rime will end up with.
+ * A replacement wins over an append, since appending next to a replacement would be applied
+ * after it anyway and splits the user's list in two.
  */
 function findUserList(patch: YAMLMap, path: string): YAMLSeq | undefined {
-  for (const key of [path, `${path}/+`]) {
-    const value = patch.get(key, true);
+  for (const { key, value } of listPlaces(patch, path)) {
     if (isSeq(value)) return value;
     if (value !== undefined) {
       throw new RimeUserConfigError(`patch/${key} in your default.custom.yaml is not a list.`);
-    }
-  }
-  const segments = path.split('/');
-  if (segments.length > 1) {
-    const nested = patch.getIn(segments, true);
-    if (isSeq(nested)) return nested;
-    if (nested !== undefined) {
-      throw new RimeUserConfigError(`patch/${segments.join('/')} in your default.custom.yaml is not a list.`);
     }
   }
   return undefined;
@@ -162,4 +162,107 @@ export function mergeDefaultCustom(existing: string | null, ours: string): Merge
 
   if (added.length === 0) return { content: existing, changed: false, added };
   return { content: doc.toString(), changed: true, added };
+}
+
+export interface RemoveResult {
+  /** The file to write. Byte-identical to the input when nothing was removed. */
+  content: string;
+  changed: boolean;
+  /** True when nothing but an empty `patch:` is left. */
+  empty: boolean;
+  /** What was removed, as `path: identity` pairs, for the uninstaller to report. */
+  removed: string[];
+}
+
+/** The parts of a parsed node that hold its comments. */
+interface Commented {
+  commentBefore?: string | null;
+  comment?: string | null;
+}
+
+const joinComments = (...comments: (string | null | undefined)[]) =>
+  comments.filter(Boolean).join('\n') || undefined;
+
+/**
+ * Deletes a list's items that `ours` picks. A comment on one moves to the next item, or to
+ * the end of the list when there is none.
+ */
+function removeItems(list: YAMLSeq, ours: (identity: string | undefined) => boolean): string[] {
+  const removed: string[] = [];
+  for (let i = list.items.length - 1; i >= 0; i--) {
+    const item = list.items[i] as Commented;
+    const identity = identityOf(item);
+    if (!ours(identity)) continue;
+    list.items.splice(i, 1);
+    removed.unshift(String(identity));
+    const next = list.items[i] as Commented | undefined;
+    if (next) next.commentBefore = joinComments(item.commentBefore, item.comment, next.commentBefore);
+    else list.comment = joinComments(item.commentBefore, item.comment, list.comment);
+  }
+  return removed;
+}
+
+/** Deletes `key`, whose value is the emptied `list`, moving any comments to what follows. */
+function deleteKeepingComments(map: YAMLMap, key: string, list: YAMLSeq): void {
+  const at = map.items.findIndex((pair) => pair.value === list);
+  const comments = joinComments(
+    (map.items[at].key as Commented).commentBefore,
+    list.commentBefore,
+    list.comment
+  );
+  map.delete(key);
+  if (!comments) return;
+  const next = map.items[at]?.key as Commented | undefined;
+  if (next) next.commentBefore = joinComments(comments, next.commentBefore);
+  else map.comment = joinComments(map.comment, comments);
+}
+
+/**
+ * Takes PinyinDuck's entries back out of `existing`, leaving everything else in it.
+ *
+ * The schemes are always ours: they name schema files only PinyinDuck installs. The save
+ * options are settings a user may well have listed before installing, so one is removed
+ * only when `added` (what the install recorded adding) says it was PinyinDuck's.
+ *
+ * Throws `RimeUserConfigError` when the file is not valid YAML.
+ */
+export function removeFromDefaultCustom(
+  existing: string,
+  ours: string,
+  added: readonly string[] = []
+): RemoveResult {
+  const doc = parseStrict(existing, 'your default.custom.yaml');
+  const patch = isMap(doc.contents) ? doc.get('patch', true) : undefined;
+  const removed: string[] = [];
+
+  if (isMap(patch)) {
+    for (const { path, items, identity } of ourListPatches(ours)) {
+      const mine = new Set(
+        items
+          .map((item) => identity(item))
+          .filter((id) => id?.startsWith('schema:') || added.includes(`${path}: ${id}`))
+      );
+      for (const { key, value: list } of listPlaces(patch, path)) {
+        if (!isSeq(list)) continue;
+        const taken = removeItems(list, (id) => mine.has(id));
+        removed.push(...taken.map((id) => `${path}: ${id}`));
+        // An emptied append does nothing; an emptied replacement still means something.
+        if (taken.length > 0 && list.items.length === 0 && key.endsWith('/+')) {
+          deleteKeepingComments(patch, key, list);
+        }
+      }
+    }
+  }
+
+  const empty =
+    doc.contents === null ||
+    (isMap(doc.contents) &&
+      doc.contents.items.every((pair) => isScalar(pair.key) && pair.key.value === 'patch') &&
+      (!isMap(patch) || patch.items.length === 0));
+  return {
+    content: removed.length === 0 ? existing : doc.toString(),
+    changed: removed.length > 0,
+    empty,
+    removed,
+  };
 }

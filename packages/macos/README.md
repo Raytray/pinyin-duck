@@ -5,7 +5,7 @@ PinyinDuck for macOS uses Rime/Squirrel to provide a real system IME with the sa
 ## Requirements
 
 - macOS with Squirrel (鼠须管) installed, with librime-lua from 2023 or later (current Squirrel builds include it)
-- Node.js on `PATH`, with the repo's dependencies installed. The installer runs `npx tsx` from the repo root to merge `default.custom.yaml`
+- Node.js on `PATH`, with the repo's dependencies installed. The installer runs `npx tsx` from the repo root
 - Optional: build tools for the librime checks (`npm run setup:rime`)
 
 ## Build
@@ -41,6 +41,20 @@ Then deploy from the Squirrel menu bar icon → Deploy. The first deploy compile
 
 If Squirrel isn't an input source yet, add it under System Settings → Keyboard → Input Sources → + → Chinese, Simplified. Switch to it with `Ctrl+Space`.
 
+## Uninstall
+
+```bash
+bash packages/macos/scripts/install.sh --uninstall
+```
+
+Then deploy from the Squirrel menu bar icon. Uninstalling needs the same built files and Node as installing: it compares `default.custom.yaml` with `packages/macos/rime/`. It removes the files the install recorded, or without a record the ones in `manifest.txt` there. Installing again also removes recorded files that a newer version no longer has.
+
+- It removes the installed files and what Squirrel compiled from them. If one can't be deleted because it is in use, the uninstaller names it: quit Squirrel and run it again. If `default.custom.yaml` can't be read as YAML, it removes nothing and says so.
+- `default.custom.yaml` goes back to how it was before the install, byte for byte, or is deleted if the install created it. If you edited it since, only PinyinDuck's entries are taken out, after a `.bak` copy.
+- Your own files, your learned words (`*.userdb`) and `rime.lua` stay. The installer never writes or deletes `rime.lua`; if an older install left a `pinyinduck_gloss_filter` definition there, the uninstaller says so and you can remove it.
+
+The installer records what it changed in `~/Library/Rime/pinyinduck_install.json`, which uninstalling deletes. An install made before this record existed can still be uninstalled, but the `ascii_mode`, `ascii_punct` and `full_shape` entries stay in `default.custom.yaml`, because nothing says whether they were yours.
+
 ## Use
 
 Type pinyin and choose candidates from the menu.
@@ -55,7 +69,7 @@ The dictionary uses toneless syllable codes, so a typed number selects a candida
 
 ## Development
 
-Squirrel (鼠须管) is the macOS frontend for librime, as Weasel (小狼毫) is on Windows, so both share the schema format, the dictionary format and the Lua gloss filter. All of that, plus the `default.custom.yaml` merge, lives in [`packages/rime`](../rime/README.md); this package holds only the macOS installer.
+Squirrel (鼠须管) is the macOS frontend for librime, as Weasel (小狼毫) is on Windows, so both share the schema format, the dictionary format and the Lua gloss filter. All of that, plus the install steps and the `default.custom.yaml` merge, lives in [`packages/rime`](../rime/README.md); this package holds only the macOS installer.
 
 | | Windows | macOS |
 |---|---|---|
@@ -72,7 +86,7 @@ npm run setup:rime   # once: builds librime and a test harness, no sudo
 npm run test:rime
 ```
 
-CI also runs `install.sh` on `macos-latest` through `scripts/check-rime-install.mjs`, which points it at a scratch `HOME` and checks three runs: a fresh install, a rerun that changes nothing, and an install over an existing `default.custom.yaml`. To run the same check on a Mac after building:
+CI also runs `install.sh` on `macos-latest` through `scripts/check-rime-install.mjs`, which points it at a scratch `HOME` and checks that a fresh install copies every file, that a rerun changes nothing, and that installing and then uninstalling leaves the folder, user files included, byte for byte as it was. To run the same check on a Mac after building:
 
 ```bash
 node scripts/check-rime-install.mjs macos

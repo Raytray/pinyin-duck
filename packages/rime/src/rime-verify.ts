@@ -142,6 +142,7 @@ export const SMOKE_CASES: SmokeCase[] = [
     query: 'lv',
     schema: SCHEMA_IDS.simplified,
     expect: ['率', '绿', '驴', '屡', '旅'],
+    expectComment: ['lǜ · '],
     why: 'proves speller/algebra xlit/ü/v/ points the right way: a learner types v, the ' +
       'engine finds the lü code, and nothing reaches for OpenCC to convert it',
   },

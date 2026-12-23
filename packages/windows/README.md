@@ -28,7 +28,7 @@ If you built in WSL, install from WSL. Windows needs no Node and no copy of the 
 bash packages/windows/scripts/install-from-wsl.sh
 ```
 
-It asks Windows for `%APPDATA%` through `powershell.exe` and writes into `%APPDATA%\Rime` through `/mnt/c`. It merges `default.custom.yaml` with WSL's Node. Set `PINYINDUCK_RIME_DIR` to install into another folder instead.
+It asks Windows for `%APPDATA%` through `powershell.exe` and writes into `%APPDATA%\Rime` through `/mnt/c`. It runs on WSL's Node. Set `PINYINDUCK_RIME_DIR` to install into another folder instead.
 
 If the repository and Node are on Windows, run this from the repository root, in PowerShell:
 
@@ -36,7 +36,7 @@ If the repository and Node are on Windows, run this from the repository root, in
 powershell -ExecutionPolicy Bypass -File packages\windows\scripts\install.ps1
 ```
 
-This one runs `npx tsx` to merge `default.custom.yaml`, so it needs Node on the Windows `PATH` and `npm install` run on Windows. A `node_modules` installed from WSL holds Linux builds that Windows Node can't run.
+This one runs `npx tsx` too, so it needs Node on the Windows `PATH` and `npm install` run on Windows. A `node_modules` installed from WSL holds Linux builds that Windows Node can't run.
 
 Both installers do the same thing:
 
@@ -52,6 +52,26 @@ Then deploy: right-click the Weasel tray icon → 用户资料 → 重新部署 
 
 Switch to PinyinDuck with `Win+Space`. It shows up as a Rime scheme under Weasel's input in Settings → Time & language → Language & region.
 
+## Uninstall
+
+From whichever side you installed from, run the installer again with its uninstall switch:
+
+```bash
+bash packages/windows/scripts/install-from-wsl.sh --uninstall
+```
+
+```powershell
+powershell -ExecutionPolicy Bypass -File packages\windows\scripts\install.ps1 -Uninstall
+```
+
+Then deploy from the Weasel tray icon. Uninstalling needs the same built files and Node as installing: it compares `default.custom.yaml` with `packages/windows/rime/`. It removes the files the install recorded, or without a record the ones in `manifest.txt` there. Installing again also removes recorded files that a newer version no longer has.
+
+- It removes the installed files and what Weasel compiled from them. If one can't be deleted because it is in use, the uninstaller names it: quit Weasel and run it again. If `default.custom.yaml` can't be read as YAML, it removes nothing and says so.
+- `default.custom.yaml` goes back to how it was before the install, byte for byte, or is deleted if the install created it. If you edited it since, only PinyinDuck's entries are taken out, after a `.bak` copy.
+- Your own files, your learned words (`*.userdb`) and `rime.lua` stay. The installers never write or delete `rime.lua`; if an older install left a `pinyinduck_gloss_filter` definition there, the uninstaller says so and you can remove it.
+
+The installer records what it changed in `%APPDATA%\Rime\pinyinduck_install.json`, which uninstalling deletes. An install made before this record existed can still be uninstalled, but the `ascii_mode`, `ascii_punct` and `full_shape` entries stay in `default.custom.yaml`, because nothing says whether they were yours.
+
 ## Use
 
 Type pinyin and choose candidates from the menu.
@@ -66,7 +86,7 @@ The dictionary uses toneless syllable codes, so a typed number selects a candida
 
 ## Development
 
-This package holds only the two Windows installers. The schemas, the dictionary emitter, the Lua filter, the `default.custom.yaml` merge and the librime checks are shared with macOS in [`packages/rime`](../rime/README.md), so a change to any of them goes there.
+This package holds only the two Windows installers. The install steps, the schemas, the dictionary emitter, the Lua filter, the `default.custom.yaml` merge and the librime checks are shared with macOS in [`packages/rime`](../rime/README.md), so a change to any of them goes there.
 
 ```bash
 npm test -w @pinyinduck/rime
@@ -77,7 +97,7 @@ npm run test:rime
 
 `npm run test:rime` drives a Linux build of librime, the same engine Weasel bundles.
 
-CI also runs `install.ps1` on `windows-latest`, and `install-from-wsl.sh` on Ubuntu, through `scripts/check-rime-install.mjs`, which points each at a scratch Rime folder and checks three runs: a fresh install, a rerun that changes nothing, and an install over an existing `default.custom.yaml`. To run the same check on a Windows machine after building:
+CI also runs `install.ps1` on `windows-latest`, and `install-from-wsl.sh` on Ubuntu, through `scripts/check-rime-install.mjs`, which points each at a scratch Rime folder and checks that a fresh install copies every file, that a rerun changes nothing, and that installing and then uninstalling leaves the folder, user files included, byte for byte as it was. To run the same check on a Windows machine after building:
 
 ```powershell
 node scripts\check-rime-install.mjs windows

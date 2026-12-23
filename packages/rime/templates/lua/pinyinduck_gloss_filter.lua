@@ -20,32 +20,11 @@
 -- still works: candidates appear, digits still select them, and the comment falls back to
 -- the spelling echo — the state before definitions existed.
 
+-- The sidecar returns lookup(text, code), which answers with a definition or nil.
 local ok, result = pcall(require, "pinyinduck_gloss")
-local gloss = ok and type(result) == "table" and result or nil
+local lookup = ok and type(result) == "function" and result or nil
 if not ok then
   io.stderr:write("[pinyinduck] gloss sidecar not loaded: " .. tostring(result) .. "\n")
-end
-
--- The lookup table stores codes as the dictionary spells them (ü included). The schema's
--- xlit/ü/v/ rule means a candidate's comment can carry either spelling, so normalise both
--- sides to v before comparing.
-local function normalise(code)
-  return string.gsub(code or "", "ü", "v")
-end
-
-local function resolve_gloss(text, comment, preedit)
-  local by_text = gloss[text]
-  if not by_text then return nil end
-  for _, key in ipairs({ comment, preedit }) do
-    if key and by_text[key] then return by_text[key] end
-  end
-  local ncomment, npreedit = normalise(comment), normalise(preedit)
-  for stored, value in pairs(by_text) do
-    local ns = normalise(stored)
-    if ncomment ~= "" and ncomment == ns then return value end
-    if npreedit ~= "" and npreedit == ns then return value end
-  end
-  return nil
 end
 
 -- A module of its own rather than a global in rime.lua, which belongs to the user: Rime
@@ -58,8 +37,9 @@ local function filter(input)
     -- Job 1: drop sentences first, whether or not the sidecar loaded.
     if cand.type ~= "sentence" then
       -- Job 2: gloss what is left.
-      if gloss then
-        local resolved = resolve_gloss(cand.text, cand.comment, cand.preedit)
+      if lookup then
+        -- The comment is the code librime matched; the preedit is what was typed.
+        local resolved = lookup(cand.text, cand.comment) or lookup(cand.text, cand.preedit)
         if resolved then
           cand:get_genuine().comment = resolved
         end

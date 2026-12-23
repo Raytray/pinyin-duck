@@ -1,8 +1,8 @@
-import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach, vi } from 'vitest';
+import { describe, it, expect, beforeAll, afterAll, beforeEach, afterEach } from 'vitest';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { backupSuffix, installDefaultCustom, main } from './install-default-custom';
+import { backupSuffix, installDefaultCustom } from './install-default-custom';
 import { RIME_PLATFORMS, renderTemplate, type RimePlatform } from '../src/rime-platform';
 
 const TEMPLATE_PATH = path.resolve(__dirname, '../templates/default.custom.yaml');
@@ -88,27 +88,5 @@ describe.each(RIME_PLATFORMS)('installDefaultCustom (%s)', (platform) => {
 
   it('pads the backup suffix', () => {
     expect(backupSuffix(new Date(2026, 0, 2, 3, 4, 5))).toBe('20260102-030405');
-  });
-});
-
-describe('main', () => {
-  afterEach(() => {
-    vi.restoreAllMocks();
-    process.exitCode = undefined;
-  });
-
-  it('prints the result', () => {
-    const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'install-default-custom-'));
-    const log = vi.spyOn(console, 'log').mockImplementation(() => {});
-    main([OURS_PATH, path.join(tmp, 'default.custom.yaml')]);
-    expect(log).toHaveBeenCalledWith('  created default.custom.yaml');
-    fs.rmSync(tmp, { recursive: true, force: true });
-  });
-
-  it('rejects the wrong number of arguments', () => {
-    const error = vi.spyOn(console, 'error').mockImplementation(() => {});
-    main([]);
-    expect(error).toHaveBeenCalled();
-    expect(process.exitCode).toBe(2);
   });
 });

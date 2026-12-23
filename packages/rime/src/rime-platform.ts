@@ -38,6 +38,9 @@ export const PLATFORM_INFO: Record<RimePlatform, RimePlatformInfo> = {
   },
 };
 
+/** The list of installed files that `build:rime` writes and the installer reads. */
+export const MANIFEST_NAME = 'manifest.txt';
+
 /**
  * The hand-written files rendered into every platform's `rime/` folder, as paths relative
  * to `templates/`. The dictionaries and the gloss sidecar are generated separately.

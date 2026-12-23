@@ -448,6 +448,21 @@ describe('every platform\'s rime folder', () => {
     });
   }
 
+  // The installers copy and uninstall what the manifest lists, so a file it misses is one
+  // that never reaches the user.
+  for (const platform of RIME_PLATFORMS) {
+    const dir = platformRimeDir(platform);
+    const manifest = path.join(dir, 'manifest.txt');
+    (fs.existsSync(manifest) ? it : it.skip)(`${platform}: the manifest lists every generated file`, () => {
+      const files = fs
+        .readdirSync(dir, { recursive: true, withFileTypes: true })
+        .filter((entry) => entry.isFile())
+        .map((entry) => path.relative(dir, path.join(entry.parentPath, entry.name)).split(path.sep).join('/'))
+        .filter((name) => name !== 'manifest.txt' && name !== 'default.custom.yaml');
+      expect(fs.readFileSync(manifest, 'utf8').split('\n').filter(Boolean).sort()).toEqual(files.sort());
+    });
+  }
+
   // build:rime walks the asset once and copies the output to the second platform, so these
   // are the files that copy is responsible for.
   const generated = [

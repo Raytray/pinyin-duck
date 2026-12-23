@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import * as fs from 'fs';
 import * as path from 'path';
 import { parse } from 'yaml';
-import { mergeDefaultCustom, RimeUserConfigError } from './rime-user-config';
+import { mergeDefaultCustom, removeFromDefaultCustom, RimeUserConfigError } from './rime-user-config';
 
 import { RIME_PLATFORMS, renderTemplate } from './rime-platform';
 
@@ -122,5 +122,80 @@ describe.each(RIME_PLATFORMS)('mergeDefaultCustom (%s)', (platform) => {
     const existing = 'patch:\n  schema_list:\n    - {schema: pinyinduck, extra: 1}\n    - schema: pinyinduck_trad\n    - 42\n';
     const { added } = mergeDefaultCustom(existing, OURS);
     expect(added.filter((a) => a.startsWith('schema_list'))).toEqual([]);
+  });
+});
+
+describe('removeFromDefaultCustom', () => {
+  const OURS = renderTemplate('default.custom.yaml', TEMPLATE, 'macos');
+  const ALL = mergeDefaultCustom(null, OURS).added;
+
+  it('takes out what was added and keeps the other entries, comments and patches', () => {
+    const merged = mergeDefaultCustom(CUSTOMIZED, OURS);
+    const result = removeFromDefaultCustom(merged.content, OURS, merged.added);
+    expect(result.changed).toBe(true);
+    expect(result.empty).toBe(false);
+    expect(result.removed.sort()).toEqual([...merged.added].sort());
+    expect(parse(result.content)).toEqual(parse(CUSTOMIZED));
+    expect(result.content).toContain('# my Rime setup');
+    expect(result.content).toContain('# the one I use most');
+  });
+
+  it('keeps save options it did not add', () => {
+    const mine = 'patch:\n  switcher/save_options/+:\n    - ascii_mode\n';
+    const merged = mergeDefaultCustom(mine, OURS);
+    const result = removeFromDefaultCustom(merged.content, OURS, merged.added);
+    expect(parse(result.content).patch).toEqual({ 'switcher/save_options/+': ['ascii_mode'] });
+  });
+
+  it('removes only the schemes when nothing records who added the save options', () => {
+    const result = removeFromDefaultCustom(OURS, OURS);
+    expect(parse(result.content).patch).toEqual({ 'switcher/save_options/+': SAVE_OPTIONS });
+    expect(result.empty).toBe(false);
+  });
+
+  it('reaches entries in the nested map form', () => {
+    const mine = 'patch:\n  switcher:\n    save_options:\n      - ascii_mode\n      - full_shape\n';
+    const result = removeFromDefaultCustom(mine, OURS, ['switcher/save_options: full_shape']);
+    expect(parse(result.content).patch.switcher.save_options).toEqual(['ascii_mode']);
+  });
+
+  it('leaves an empty replacement list, which still means something', () => {
+    const result = removeFromDefaultCustom('patch:\n  schema_list:\n    - schema: pinyinduck\n', OURS);
+    expect(parse(result.content).patch).toEqual({ schema_list: [] });
+  });
+
+  it('keeps a comment written above one of our entries', () => {
+    const mine =
+      'patch:\n  schema_list:\n    - schema: a\n    # about the next one\n    - schema: pinyinduck\n    - schema: b\n';
+    expect(removeFromDefaultCustom(mine, OURS).content).toContain('# about the next one');
+  });
+
+  it('keeps comments that have no entry left to sit above', () => {
+    const inList = 'patch:\n  schema_list:\n    - schema: a\n    # about mine\n    - schema: pinyinduck\n';
+    const kept = removeFromDefaultCustom(inList, OURS).content;
+    expect(kept).toContain('# about mine');
+    // The whole appended list goes, so its comments move to the next patch, or the end.
+    const appended = 'patch:\n  # about the list\n  schema_list/+:\n    # about mine\n    - schema: pinyinduck\n';
+    for (const after of ['', '  menu/page_size: 9\n']) {
+      const result = removeFromDefaultCustom(appended + after, OURS);
+      expect(result.content).toContain('# about the list');
+      expect(result.content).toContain('# about mine');
+      expect(parse(result.content).patch ?? {}).not.toHaveProperty('schema_list/+');
+    }
+  });
+
+  it('reports a file with nothing else in it as empty', () => {
+    expect(removeFromDefaultCustom(OURS, OURS, ALL).empty).toBe(true);
+    expect(removeFromDefaultCustom('', OURS).empty).toBe(true);
+    expect(removeFromDefaultCustom('patch:\nother: 1\n', OURS).empty).toBe(false);
+  });
+
+  it('returns a file without our entries byte for byte', () => {
+    const mine = 'patch:\n  schema_list:   # odd   spacing\n  - schema: luna_pinyin\n';
+    expect(removeFromDefaultCustom(mine, OURS, ALL)).toMatchObject({ changed: false, content: mine });
+  });
+
+  it('refuses a file that is not YAML', () => {
+    expect(() => removeFromDefaultCustom('patch: [broken\n', OURS)).toThrow(RimeUserConfigError);
   });
 });
