@@ -1,78 +1,42 @@
-import React, { useRef, useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { CandidatePopup } from './CandidatePopup';
-import type { Candidate } from '@pinyinduck/core';
-import type { OpenCandidateDetail, WordMenuControls } from '../hooks/usePinyinDuck';
+import type { PinyinDuck } from '../hooks/usePinyinDuck';
 
 interface EditorProps {
   committedText: string;
   compositionBuffer: string;
-  insertPos: number;
-  isComposing: boolean;
-  pageCandidates: Candidate[];
-  selectedIndex: number;
-  currentPage: number;
-  totalPages: number;
-  cursorToRestoreRef: React.MutableRefObject<number | null>;
-  dictionaryStatus: 'loading' | 'ready' | 'error';
-  /** How much of the dictionary has arrived, such as " 42%" or " 1.2 MB", or ''. */
-  downloadProgress: string;
-  entryCount: number;
-  onSelectCandidate: (index: number) => void;
-  detail: OpenCandidateDetail | null;
-  onToggleDetail: (index: number) => void;
-  wordMenu: WordMenuControls;
-  onNextPage: () => void;
-  onPrevPage: () => void;
-  onSetSelectedIndex: (index: number) => void;
-  onSetInsertPos: (pos: number) => void;
-  onKeyDown: (
-    e: React.KeyboardEvent<HTMLTextAreaElement>,
-    textarea: HTMLTextAreaElement | null
-  ) => void;
-  onChangeTextarea: (e: React.ChangeEvent<HTMLTextAreaElement>) => void;
+  textareaRef: React.RefObject<HTMLTextAreaElement | null>;
+  textarea: PinyinDuck['textarea'];
+  dictionary: PinyinDuck['dictionary'];
+  popup: PinyinDuck['popup'];
 }
 
 export const Editor: React.FC<EditorProps> = ({
   committedText,
   compositionBuffer,
-  insertPos,
-  isComposing,
-  pageCandidates,
-  selectedIndex,
-  currentPage,
-  totalPages,
-  cursorToRestoreRef,
-  dictionaryStatus,
-  downloadProgress,
-  entryCount,
-  onSelectCandidate,
-  detail,
-  onToggleDetail,
-  wordMenu,
-  onNextPage,
-  onPrevPage,
-  onSetSelectedIndex,
-  onSetInsertPos,
-  onKeyDown,
-  onChangeTextarea,
+  textareaRef,
+  textarea,
+  dictionary,
+  popup,
 }) => {
-  const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const { insertPos, caretRestore } = textarea;
+  const { status: dictionaryStatus, downloadProgress, entryCount } = dictionary;
+  const isComposing = compositionBuffer.length > 0;
   const [isFocused, setIsFocused] = useState<boolean>(true);
 
   // Auto-focus on mount. `isFocused` already starts out `true`, so there is nothing
   // to set here -- assigning it again would just be a no-op re-render bailout.
   useEffect(() => {
     textareaRef.current?.focus();
-  }, []);
+  }, [textareaRef]);
 
   // Restore cursor position after state changes (deleting, inserting, committing)
   useEffect(() => {
-    if (cursorToRestoreRef.current !== null && textareaRef.current) {
-      const pos = Math.min(cursorToRestoreRef.current, committedText.length);
-      textareaRef.current.setSelectionRange(pos, pos);
-      cursorToRestoreRef.current = null;
+    if (caretRestore && textareaRef.current) {
+      // A position past the end is clamped by the textarea itself.
+      textareaRef.current.setSelectionRange(caretRestore.position, caretRestore.position);
     }
-  }, [committedText, cursorToRestoreRef]);
+  }, [caretRestore, textareaRef]);
 
   // Mirrors the caret into `insertPos` on every event that can move it.
   //
@@ -82,7 +46,7 @@ export const Editor: React.FC<EditorProps> = ({
   // at the position they have *left* rather than the one they are looking at.
   const handleTextareaSelectOrClick = () => {
     if (textareaRef.current) {
-      onSetInsertPos(textareaRef.current.selectionStart);
+      textarea.onCaretMove(textareaRef.current.selectionStart);
     }
   };
 
@@ -128,8 +92,8 @@ export const Editor: React.FC<EditorProps> = ({
           ref={textareaRef}
           className={`editor-textarea ${isComposing ? 'composing' : ''}`}
           value={committedText}
-          onChange={onChangeTextarea}
-          onKeyDown={(e) => onKeyDown(e, textareaRef.current)}
+          onChange={textarea.onChange}
+          onKeyDown={textarea.onKeyDown}
           onSelect={handleTextareaSelectOrClick}
           onClick={handleTextareaSelectOrClick}
           onKeyUp={handleTextareaSelectOrClick}
@@ -146,19 +110,9 @@ export const Editor: React.FC<EditorProps> = ({
         {isComposing && (
           <div className="candidate-anchor">
             <CandidatePopup
-              candidates={pageCandidates}
-              selectedIndex={selectedIndex}
-              currentPage={currentPage}
-              totalPages={totalPages}
+              {...popup}
               compositionBuffer={compositionBuffer}
               dictionaryStatus={dictionaryStatus}
-              onSelectCandidate={onSelectCandidate}
-              onNextPage={onNextPage}
-              onPrevPage={onPrevPage}
-              onHoverIndex={onSetSelectedIndex}
-              detail={detail}
-              onToggleDetail={onToggleDetail}
-              wordMenu={wordMenu}
             />
           </div>
         )}

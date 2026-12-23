@@ -862,6 +862,23 @@ button.sentence-word.open {
   border-radius: var(--radius-md);
 }
 
+.dictionary-error button {
+  align-self: flex-start;
+  margin-top: 4px;
+  padding: 6px 14px;
+  font: inherit;
+  font-weight: 600;
+  color: #991b1b;
+  background: var(--color-surface);
+  border: 1px solid #fca5a5;
+  border-radius: var(--radius-sm);
+  cursor: pointer;
+}
+
+.dictionary-error button:hover {
+  background: #fee2e2;
+}
+
 .dictionary-error span {
   color: #b91c1c;
   font-family: var(--font-mono, monospace);

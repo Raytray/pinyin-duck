@@ -4,10 +4,11 @@
  * Nothing is fetched until the first Candidate detail opens. Every candidate that asks while
  * the fetch is in flight waits on that same fetch, and once it arrives the file is held in
  * memory for the rest of the session. A failed load (offline, HTTP error, a file from
- * another build) is not kept: the next request tries again.
+ * another build) is not kept: the next request tries again, past the HTTP cache.
  */
 
 import { loadDetailFile, type DetailFile } from '@pinyinduck/core';
+import { reloading } from '../reload-fetch';
 
 export type DetailLoadState =
   | { status: 'idle' }
@@ -48,8 +49,9 @@ export function createDetailLoader({ url, buildId, fetchImpl }: DetailLoaderOpti
     },
     request() {
       if (state.status === 'loading' || state.status === 'ready') return;
+      const doFetch = state.status === 'failed' ? reloading(fetchImpl) : fetchImpl;
       set({ status: 'loading' });
-      inFlight = loadDetailFile(url, buildId, fetchImpl ? { fetchImpl } : {}).then(
+      inFlight = loadDetailFile(url, buildId, doFetch ? { fetchImpl: doFetch } : {}).then(
         (file) => set({ status: 'ready', file }),
         (err: unknown) => set({ status: 'failed', error: err instanceof Error ? err.message : String(err) })
       );

@@ -171,3 +171,23 @@ test('inserts a newline on Enter when not composing', async ({ page }) => {
 
   await expect(editor(page)).toHaveValue('你好\n');
 });
+
+test('types an apostrophe as text outside a composition', async ({ page }) => {
+  await editor(page).pressSequentially("'");
+  await expect(candidateList(page)).toHaveCount(0);
+  await expect(editor(page)).toHaveValue("'");
+
+  // It goes in at the caret like any typed character.
+  await editor(page).press('Home');
+  await editor(page).pressSequentially("'");
+  await expect(editor(page)).toHaveValue("''");
+  await expect(textLength(page)).toContainText('Length: 2 characters');
+});
+
+test('keeps an apostrophe inside a composition as a syllable boundary', async ({ page }) => {
+  await editor(page).pressSequentially("xi'an");
+
+  await expectBuffer(page, "xi'an");
+  await editor(page).press('Enter');
+  await expect(editor(page)).toHaveValue("xi'an");
+});

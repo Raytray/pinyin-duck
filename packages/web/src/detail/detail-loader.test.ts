@@ -102,4 +102,21 @@ describe('createDetailLoader', () => {
     expect(loader.state.status).toBe('ready');
     expect(calls).toHaveLength(2);
   });
+
+  it('goes past the HTTP cache after a failed load, so a cached failure is not served again', async () => {
+    const modes: (RequestCache | undefined)[] = [];
+    const fetchImpl = (async (_url: string, init?: RequestInit) => {
+      modes.push(init?.cache);
+      return modes.length === 1 ? new Response('Not Found', { status: 404 }) : ok();
+    }) as unknown as typeof fetch;
+    const loader = createDetailLoader({ url: '/detail.gz', buildId: BUILD_ID, fetchImpl });
+
+    loader.request();
+    await loader.settled();
+    loader.request();
+    await loader.settled();
+
+    expect(loader.state.status).toBe('ready');
+    expect(modes).toEqual([undefined, 'reload']);
+  });
 });

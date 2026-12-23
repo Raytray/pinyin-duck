@@ -45,12 +45,6 @@
         "react/set-state-in-render": "error",
         "react/unsupported-syntax": "warn"
       }
-    },
-    {
-      "files": ["packages/web/src/hooks/usePinyinDuck.ts"],
-      "rules": {
-        "react/set-state-in-effect": "off"
-      }
     }
   ]
 }

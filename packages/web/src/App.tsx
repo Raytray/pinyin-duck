@@ -1,44 +1,24 @@
-import React from 'react';
+import React, { useRef } from 'react';
 import { usePinyinDuck } from './hooks/usePinyinDuck';
 import { Toolbar } from './components/Toolbar';
 import { Editor } from './components/Editor';
 import './styles/app.css';
 
 export const App: React.FC = () => {
-  const {
-    script,
-    toggleScript,
-    dictionaryStatus,
-    bigramStatus,
-    dictionaryError,
-    downloadProgress,
-    entryCount,
-    committedText,
-    insertPos,
-    setInsertPos,
-    compositionBuffer,
-    isComposing,
-    pageCandidates,
-    selectedIndex,
-    setSelectedIndex,
-    currentPage,
-    totalPages,
-    selectCandidate,
-    detail,
-    toggleDetail,
-    wordMenu,
-    nextPage,
-    prevPage,
-    handleKeyDown,
-    handleTextareaChange,
-    cursorToRestoreRef,
-    clearAll,
-  } = usePinyinDuck({ pageSize: 5 });
+  const { script, toggleScript, committedText, clearAll, dictionary, textarea, compositionBuffer, popup } =
+    usePinyinDuck({ pageSize: 5 });
+  const textareaRef = useRef<HTMLTextAreaElement>(null);
+
+  const retryDictionary = () => {
+    // The button goes away with the error, so give the focus back to the editor.
+    textareaRef.current?.focus();
+    dictionary.retry();
+  };
 
   return (
     // data-bigrams says whether Sentence candidates score with the bigram table yet, for tests
     // that pin candidates to wait on; it changes nothing on screen.
-    <div className="app-shell" data-bigrams={bigramStatus}>
+    <div className="app-shell" data-bigrams={dictionary.bigramStatus}>
       <div className="app-backdrop-duck" />
 
       <Toolbar
@@ -50,35 +30,24 @@ export const App: React.FC = () => {
 
       <main className="main-content">
         <div className="content-container">
-          {dictionaryStatus === 'error' && (
+          {dictionary.status === 'error' && (
             <div className="dictionary-error" role="alert">
               <strong>Could not load the dictionary.</strong>
-              <span>{dictionaryError}</span>
+              <p>Check your connection and try again. If that doesn’t help, reload the page.</p>
+              {/* The technical reason is for developers; a release build leaves it in the console. */}
+              {import.meta.env.DEV && <span>{dictionary.error}</span>}
+              <button type="button" onClick={retryDictionary}>
+                Retry
+              </button>
             </div>
           )}
           <Editor
             committedText={committedText}
             compositionBuffer={compositionBuffer}
-            insertPos={insertPos}
-            isComposing={isComposing}
-            pageCandidates={pageCandidates}
-            selectedIndex={selectedIndex}
-            currentPage={currentPage}
-            totalPages={totalPages}
-            cursorToRestoreRef={cursorToRestoreRef}
-            dictionaryStatus={dictionaryStatus}
-            downloadProgress={downloadProgress}
-            entryCount={entryCount}
-            onSelectCandidate={selectCandidate}
-            detail={detail}
-            onToggleDetail={toggleDetail}
-            wordMenu={wordMenu}
-            onNextPage={nextPage}
-            onPrevPage={prevPage}
-            onSetSelectedIndex={setSelectedIndex}
-            onSetInsertPos={setInsertPos}
-            onKeyDown={handleKeyDown}
-            onChangeTextarea={handleTextareaChange}
+            textareaRef={textareaRef}
+            textarea={textarea}
+            dictionary={dictionary}
+            popup={popup}
           />
         </div>
       </main>

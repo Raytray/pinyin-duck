@@ -93,6 +93,78 @@ test('surfaces a failed dictionary load with a recovery hint', async ({ page }) 
   await expect(editor(page)).toHaveValue('nihao');
 });
 
+test('retries a failed load without reloading the page', async ({ page }) => {
+  // Downloads fail, as on a flaky connection, until it comes back.
+  let offline = true;
+  await page.route(DICTIONARY_ASSET, (route) =>
+    offline ? route.fulfill({ status: 404, body: 'Not Found' }) : route.continue()
+  );
+  // Routing turns the browser's cache off, so watch what the app asks of it instead.
+  await page.addInitScript(() => {
+    const realFetch = window.fetch.bind(window);
+    const modes: string[] = ((window as unknown as { cacheModes: string[] }).cacheModes = []);
+    window.fetch = ((input: RequestInfo | URL, init?: RequestInit) => {
+      if (String(input).includes('dictionary.btree')) modes.push(init?.cache ?? 'default');
+      return realFetch(input, init);
+    }) as typeof window.fetch;
+  });
+
+  await page.goto('/');
+  await expect(dictionaryError(page)).toContainText('Check your connection and try again.');
+  await editor(page).pressSequentially('nihao');
+
+  offline = false;
+  await dictionaryError(page).getByRole('button', { name: 'Retry' }).click();
+
+  await expect(dictionaryStatus(page)).toContainText('entries');
+  await expect(dictionaryError(page)).toHaveCount(0);
+  // What was being composed is still there, in the editor that kept the focus.
+  await expect(editor(page)).toBeFocused();
+  await expectCandidates(page, ['你好', '你', '呢', '泥', '尼']);
+  await editor(page).press(' ');
+  await expect(editor(page)).toHaveValue('你好');
+  // The retry goes past a cached failure. A page reload would have emptied this list.
+  const modes = await page.evaluate(() => (window as unknown as { cacheModes: string[] }).cacheModes);
+  expect(modes.at(-1)).toBe('reload');
+  expect(modes[0]).toBe('default');
+});
+
+test('goes back to the editor after a retry from the keyboard', async ({ page }) => {
+  let offline = true;
+  await page.route(DICTIONARY_ASSET, (route) =>
+    offline ? route.fulfill({ status: 404, body: 'Not Found' }) : route.continue()
+  );
+  await page.goto('/');
+  await expect(dictionaryError(page)).toBeVisible();
+
+  offline = false;
+  await dictionaryError(page).getByRole('button', { name: 'Retry' }).press('Enter');
+
+  await expect(dictionaryError(page)).toHaveCount(0);
+  await expect(editor(page)).toBeFocused();
+});
+
+test('retries a dictionary found corrupt while searching', async ({ page }) => {
+  const corrupt = assetWithCorruptRoot();
+  let broken = true;
+  await page.route(DICTIONARY_ASSET, (route) =>
+    broken
+      ? route.fulfill({ status: 200, contentType: 'application/octet-stream', body: corrupt })
+      : route.continue()
+  );
+
+  await page.goto('/');
+  await expect(dictionaryStatus(page)).toContainText('entries');
+  await editor(page).pressSequentially('nihao');
+  await expect(dictionaryError(page)).toBeVisible();
+
+  broken = false;
+  await dictionaryError(page).getByRole('button', { name: 'Retry' }).click();
+
+  await expect(dictionaryError(page)).toHaveCount(0);
+  await expectCandidates(page, ['你好', '你', '呢', '泥', '尼']);
+});
+
 test('rejects a malformed dictionary payload', async ({ page }) => {
   await page.route(DICTIONARY_ASSET, (route) =>
     route.fulfill({
