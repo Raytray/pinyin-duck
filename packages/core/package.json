@@ -6,7 +6,8 @@
   "description": "Core Pinyin parsing, CC-CEDICT lookup, and candidate ranking engine for PinyinDuck",
   "types": "./src/index.ts",
   "exports": {
-    ".": "./src/index.ts"
+    ".": "./src/index.ts",
+    "./build": "./src/build.ts"
   },
   "scripts": {
     "lint": "oxlint .",

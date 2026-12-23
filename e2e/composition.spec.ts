@@ -32,16 +32,16 @@ test('shows ranked candidates with pinyin and glosses while composing', async ({
 
   await expectBuffer(page, 'nihao');
   // The exact two-syllable match outranks the far more frequent single character 你.
-  await expectCandidates(page, ['你好', '你', '呢', '泥', '尼']);
-  await expectPinyin(page, ['nǐ hǎo', 'nǐ', 'ní', 'ní', 'ní']);
+  await expectCandidates(page, ['你好', '你', '泥', '尼', '妮']);
+  await expectPinyin(page, ['nǐ hǎo', 'nǐ', 'ní', 'ní', 'nī']);
   await expectGlosses(page, [
     'hello; hi',
     // 你 stands for both 你 and 妳 in simplified script, so its gloss joins the first sense
     // of each (ADR 0001).
     'you (informal, as opposed to courteous 您) / you (Note: In Taiwan…',
-    'dense wool fabric (used for coats and jackets)',
     'mud / clay / paste',
     'Buddhist nun / (often used in phonetic spellings)',
+    'girl / phonetic "ni" (in female names)',
   ]);
   // 38 readings match "nihao" across the dictionary, which is 8 pages at a size of 5.
   await expect(pageCounter(page)).toHaveText('1 / 8');
@@ -63,14 +63,14 @@ test('narrows candidates as more pinyin is typed', async ({ page }) => {
 
   await editor(page).pressSequentially('ao');
   await expectBuffer(page, 'nihao');
-  await expectCandidates(page, ['你好', '你', '呢', '泥', '尼']);
+  await expectCandidates(page, ['你好', '你', '泥', '尼', '妮']);
 });
 
 test('normalises uppercase input to a toneless buffer', async ({ page }) => {
   await editor(page).pressSequentially('NiHao');
 
   await expectBuffer(page, 'nihao');
-  await expectCandidates(page, ['你好', '你', '呢', '泥', '尼']);
+  await expectCandidates(page, ['你好', '你', '泥', '尼', '妮']);
 });
 
 test('commits the first candidate on Space', async ({ page }) => {

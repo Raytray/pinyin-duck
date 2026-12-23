@@ -20,7 +20,7 @@ export default defineConfig({
       // The parity generator is a CLI entry point: its main() is not exported and
       // runs on import, so it cannot be unit-tested without refactoring it into a
       // library. Its output is consumed by PinyinEngineParityTest in packages/android.
-      exclude: ['src/index.ts', 'src/types.ts', 'scripts/generate-android-parity.ts', '**/*.test.ts'],
+      exclude: ['src/index.ts', 'src/build.ts', 'src/types.ts', 'scripts/generate-android-parity.ts', '**/*.test.ts'],
       thresholds: {
         // The package-wide floor, written flat rather than under a `global` key. Vitest
         // documents `thresholds.global`, and on 3.2.7 that shape checks nothing: `global`

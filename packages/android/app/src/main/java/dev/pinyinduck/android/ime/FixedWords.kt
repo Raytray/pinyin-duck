@@ -3,6 +3,8 @@ package dev.pinyinduck.android.ime
 import dev.pinyinduck.android.engine.FixedWord
 import dev.pinyinduck.android.engine.Span
 import dev.pinyinduck.android.engine.cleanPinyin
+import dev.pinyinduck.android.engine.cleanQuery
+import dev.pinyinduck.android.engine.pinyinAfter
 
 /*
  * The keyboard's side of Fixed words (#37): the engine is stateless, so the session holds the
@@ -12,7 +14,7 @@ import dev.pinyinduck.android.engine.cleanPinyin
 
 /**
  * The raw composing text left after committing a Sentence candidate through a word that ends
- * at [tonelessEnd], an offset in the toneless query (`cleanPinyin(raw)`, which is what a word's
+ * at [tonelessEnd], an offset in the toneless query (`cleanQuery(raw)`, which is what a word's
  * span counts in). The raw text still holds tone digits and separators, so the offset is mapped
  * back to it here. Any of those right after the word go with the commit: a tone digit belongs
  * to the word's last syllable, and a separator has nothing left to separate.
@@ -20,12 +22,7 @@ import dev.pinyinduck.android.engine.cleanPinyin
 internal fun composingAfter(
     raw: String,
     tonelessEnd: Int,
-): String {
-    var cut = 0
-    while (cut < raw.length && cleanPinyin(raw.substring(0, cut)).length < tonelessEnd) cut++
-    while (cut < raw.length && cleanPinyin(raw.substring(0, cut + 1)).length == tonelessEnd) cut++
-    return raw.substring(cut)
-}
+): String = pinyinAfter(raw, tonelessEnd)
 
 /**
  * The Fixed words that last once the composition has changed to [raw]: they hold while the
@@ -42,7 +39,7 @@ internal fun carryFixedWords(
     fixed: List<FixedWord>,
     raw: String,
 ): List<FixedWord> {
-    val toneless = cleanPinyin(raw)
+    val toneless = cleanQuery(raw)
     return fixed.mapNotNull { word ->
         val (start, end) = word.span
         val key = cleanPinyin(word.pinyinNumbers)

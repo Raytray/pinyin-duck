@@ -13,6 +13,16 @@
 #   mw <text>                  each measure word
 # and a blank line. See packages/core/scripts/detail-parity.ts.
 
+>11区	11區	11 qu1	simplified	1
+counterpart	11區
+group
+proper	1	(ACG) Japan (from the anime "Code Geass", in which Japan was renamed Area 11)
+
+>11区	11區	11 qu1	traditional	1
+counterpart	11区
+group
+proper	1	(ACG) Japan (from the anime "Code Geass", in which Japan was renamed Area 11)
+
 >TA	TA	ta1	simplified	1
 group
 pos	pronoun
@@ -71,6 +81,14 @@ tag	Variant of 涎 xián: saliva
 group
 tag	Variant of 涎 xián: saliva
 
+>䇲	䇲	ce4	simplified	1
+group
+tag	Variant of 策 cè
+
+>䇲	䇲	ce4	traditional	1
+group
+tag	Variant of 筴 cè
+
 >䕭	䕭	xian2	simplified	1
 group
 pos	noun
@@ -80,6 +98,62 @@ sense	1	a kind of vegetable
 group
 pos	noun
 sense	1	a kind of vegetable
+
+>一	一	yi1	simplified	1
+group
+pos	numeral · pronoun · adverb · adjective
+tag	Also pronounced yāo for greater clarity when spelling out numbers digit by digit
+sense	1	one
+sense	2	single
+sense	3	a (article)
+sense	4	as soon as
+sense	5	entire; whole; all; throughout
+sense	6	"one" radical in Chinese characters (Kangxi radical 1)
+
+>一	一	yi1	traditional	1
+group
+pos	numeral · pronoun · adverb · adjective
+tag	Also pronounced yāo for greater clarity when spelling out numbers digit by digit
+sense	1	one
+sense	2	single
+sense	3	a (article)
+sense	4	as soon as
+sense	5	entire; whole; all; throughout
+sense	6	"one" radical in Chinese characters (Kangxi radical 1)
+
+>一点	一點	yi1 dian3	simplified	1
+counterpart	一點
+group
+pos	adjective · noun
+sense	1	a bit; a little bit
+sense	2	(used in negative expressions) (not) the least bit
+sense	3	(after an adjective, used to form the comparative) a bit more, -er
+sense	4	a point (in a discussion etc)
+sense	5	(calligraphy) dot stroke (、)
+sense	6	one o'clock (abbr. for 一点钟 yīdiǎnzhōng)
+
+>一点	一點	yi1 dian3	traditional	1
+counterpart	一点
+group
+pos	adjective · noun
+sense	1	a bit; a little bit
+sense	2	(used in negative expressions) (not) the least bit
+sense	3	(after an adjective, used to form the comparative) a bit more, -er
+sense	4	a point (in a discussion etc)
+sense	5	(calligraphy) dot stroke (、)
+sense	6	one o'clock (abbr. for 一點鍾 yīdiǎnzhōng)
+
+>一点儿	一點兒	yi1 dian3 r5	simplified	1
+counterpart	一點兒
+group
+pos	adjective
+tag	Erhua variant of 一点 yīdiǎn: a bit; a little bit / the least bit (used in negative expression…
+
+>一点儿	一點兒	yi1 dian3 r5	traditional	1
+counterpart	一点儿
+group
+pos	adjective
+tag	Erhua variant of 一點 yīdiǎn: a bit; a little bit / the least bit (used in negative expression…
 
 >上	上	shang4	simplified	1
 group
@@ -148,6 +222,18 @@ sense	2	both
 sense	3	some
 sense	4	a few
 sense	5	tael, unit of weight equal to 50 grams (modern) or 1⁄16 of a catty 斤 jīn (old)
+
+>两宋	兩宋	liang3 song4	simplified	1
+counterpart	兩宋
+group
+proper	1	the Song dynasty (960-1279)
+proper	2	refers to the Northern (960-1127) and Southern Song (1128-1279)
+
+>两宋	兩宋	liang3 song4	traditional	1
+counterpart	两宋
+group
+proper	1	the Song dynasty (960-1279)
+proper	2	refers to the Northern (960-1127) and Southern Song (1128-1279)
 
 >两𩠌饭	兩餸飯	liang3 song4 fan4	simplified	1
 counterpart	兩餸飯
@@ -457,6 +543,91 @@ counterpart	中文标准交换码
 group
 proper	1	CSIC, Chinese standard interchange code used from 1992
 
+>举	擧	ju3	simplified	1
+counterpart	擧
+group
+tag	Variant of 举 jǔ: to lift / to hold up / to cite
+
+>举	擧	ju3	traditional	1
+counterpart	举
+group
+tag	Variant of 舉 jǔ: to lift / to hold up / to cite
+
+>举	舉	ju3	simplified	1
+counterpart	舉
+group
+pos	verb
+sense	1	to lift
+sense	2	to hold up
+sense	3	to cite
+sense	4	to enumerate
+sense	5	to act
+sense	6	to raise
+sense	7	to choose
+sense	8	to elect
+sense	9	act
+sense	10	move
+sense	11	deed
+
+>举	舉	ju3	simplified	2
+group	舉
+pos	verb
+sense	1	to lift
+sense	2	to hold up
+sense	3	to cite
+sense	4	to enumerate
+sense	5	to act
+sense	6	to raise
+sense	7	to choose
+sense	8	to elect
+sense	9	act
+sense	10	move
+sense	11	deed
+group	擧
+tag	Variant of 举 jǔ: to lift / to hold up / to cite
+
+>举	舉	ju3	traditional	1
+counterpart	举
+group
+pos	verb
+sense	1	to lift
+sense	2	to hold up
+sense	3	to cite
+sense	4	to enumerate
+sense	5	to act
+sense	6	to raise
+sense	7	to choose
+sense	8	to elect
+sense	9	act
+sense	10	move
+sense	11	deed
+
+>乙	乙	yi3	simplified	1
+group
+pos	noun
+sense	1	second of the ten Heavenly Stems 十天干 shítiāngān
+sense	2	second in order
+sense	3	letter "B" or Roman "II" in list "A, B, C", or "I, II, III" etc
+sense	4	second party (in legal contract, usually 乙方 yǐfāng, as opposed to 甲方 jiǎfāng)
+sense	5	ethyl
+sense	6	bent
+sense	7	winding
+sense	8	radical in Chinese characters (Kangxi radical 5)
+sense	9	ancient Chinese compass point: 105°
+
+>乙	乙	yi3	traditional	1
+group
+pos	noun
+sense	1	second of the ten Heavenly Stems 十天干 shítiāngān
+sense	2	second in order
+sense	3	letter "B" or Roman "II" in list "A, B, C", or "I, II, III" etc
+sense	4	second party (in legal contract, usually 乙方 yǐfāng, as opposed to 甲方 jiǎfāng)
+sense	5	ethyl
+sense	6	bent
+sense	7	winding
+sense	8	radical in Chinese characters (Kangxi radical 5)
+sense	9	ancient Chinese compass point: 105°
+
 >九	九	jiu3	simplified	1
 group
 pos	numeral · pronoun · adjective
@@ -547,6 +718,16 @@ sense	1	classifier indicating a small amount or small number greater than 1: som
 group
 sense	1	classifier indicating a small amount or small number greater than 1: some, a few, several
 
+>亦	亦	yi4	simplified	1
+group
+pos	adverb · idiom · noun
+sense	1	also
+
+>亦	亦	yi4	traditional	1
+group
+pos	adverb · idiom · noun
+sense	1	also
+
 >亮	亮	liang4	simplified	1
 group
 pos	adjective
@@ -562,6 +743,56 @@ sense	1	bright; light
 sense	2	to shine; to flash
 sense	3	loud and clear
 sense	4	to show (one's passport etc); to make public (one's views etc)
+
+>亲	親	qin1	simplified	1
+counterpart	親
+group
+pos	adjective
+sense	1	parent
+sense	2	one's own (flesh and blood)
+sense	3	relative
+sense	4	related
+sense	5	marriage
+sense	6	bride
+sense	7	close
+sense	8	intimate
+sense	9	in person
+sense	10	first-hand
+sense	11	in favor of
+sense	12	pro-
+sense	13	to kiss
+sense	14	(Internet slang) dear
+
+>亲	親	qin1	traditional	1
+counterpart	亲
+group
+pos	adjective
+sense	1	parent
+sense	2	one's own (flesh and blood)
+sense	3	relative
+sense	4	related
+sense	5	marriage
+sense	6	bride
+sense	7	close
+sense	8	intimate
+sense	9	in person
+sense	10	first-hand
+sense	11	in favor of
+sense	12	pro-
+sense	13	to kiss
+sense	14	(Internet slang) dear
+
+>亿	億	yi4	simplified	1
+counterpart	億
+group
+pos	numeral
+sense	1	100 million
+
+>亿	億	yi4	traditional	1
+counterpart	亿
+group
+pos	numeral
+sense	1	100 million
 
 >什么	什麼	shen2 me5	simplified	1
 counterpart	什麼
@@ -651,6 +882,75 @@ group
 pos	verb
 tag	Old variant of 仙 xiān: immortal
 
+>以	㕥	yi3	simplified	1
+counterpart	㕥
+group
+tag	Old variant of 以 yǐ: to use / by means of / according to
+
+>以	㕥	yi3	traditional	1
+counterpart	以
+group
+tag	Old variant of 以 yǐ: to use / by means of / according to
+
+>以	㠯	yi3	simplified	1
+counterpart	㠯
+group
+tag	Old variant of 以 yǐ: to use / by means of / according to
+
+>以	㠯	yi3	traditional	1
+counterpart	以
+group
+tag	Old variant of 以 yǐ: to use / by means of / according to
+
+>以	以	yi3	simplified	1
+group
+pos	verb · adverb
+tag	Abbreviation for Israel 以色列 Yǐsèliè
+sense	1	to use
+sense	2	by means of
+sense	3	according to
+sense	4	in order to
+sense	5	because of
+sense	6	at (a certain date or place)
+
+>以	以	yi3	simplified	3
+group	以
+pos	verb · adverb
+tag	Abbreviation for Israel 以色列 Yǐsèliè
+sense	1	to use
+sense	2	by means of
+sense	3	according to
+sense	4	in order to
+sense	5	because of
+sense	6	at (a certain date or place)
+group	㕥
+tag	Old variant of 以 yǐ: to use / by means of / according to
+group	㠯
+tag	Old variant of 以 yǐ: to use / by means of / according to
+
+>以	以	yi3	traditional	1
+group
+pos	verb · adverb
+tag	Abbreviation for Israel 以色列 Yǐsèliè
+sense	1	to use
+sense	2	by means of
+sense	3	according to
+sense	4	in order to
+sense	5	because of
+sense	6	at (a certain date or place)
+
+>仪典	儀典	yi2 dian3	simplified	1
+counterpart	儀典
+group
+pos	noun
+sense	1	ceremony
+
+>仪典	儀典	yi2 dian3	traditional	1
+counterpart	仪典
+group
+pos	noun
+sense	1	ceremony
+
 >仲	仲	zhong4	simplified	1
 group
 pos	adjective · noun
@@ -683,6 +983,36 @@ sense	1	item
 sense	2	component
 sense	3	classifier for events, things, clothes etc
 
+>仿	仿	fang3	simplified	1
+group
+pos	verb
+sense	1	to imitate
+sense	2	to copy
+
+>仿	仿	fang3	simplified	2
+group	仿
+pos	verb
+sense	1	to imitate
+sense	2	to copy
+group	倣
+tag	Variant of 仿 fǎng: to imitate / to copy
+
+>仿	仿	fang3	traditional	1
+group
+pos	verb
+sense	1	to imitate
+sense	2	to copy
+
+>仿	倣	fang3	simplified	1
+counterpart	倣
+group
+tag	Variant of 仿 fǎng: to imitate / to copy
+
+>仿	倣	fang3	traditional	1
+counterpart	仿
+group
+tag	Variant of 仿 fǎng: to imitate / to copy
+
 >伀	伀	zhong1	simplified	1
 group
 pos	adjective
@@ -710,7 +1040,7 @@ tag	Abbreviation for 众议院 Zhòngyìyuàn, House of Representatives
 sense	1	(bound form) crowd; multitude
 sense	2	(bound form) many; numerous
 group	衆
-tag	Variant of 众 zhòng: (bound form) crowd; multitude / (bound form) many; numerous
+tag	Variant of 众 zhòng: crowd; multitude (bound form) / many; numerous (bound form)
 
 >众	眾	zhong4	traditional	1
 counterpart	众
@@ -723,12 +1053,12 @@ sense	2	(bound form) many; numerous
 >众	衆	zhong4	simplified	1
 counterpart	衆
 group
-tag	Variant of 众 zhòng: (bound form) crowd; multitude / (bound form) many; numerous
+tag	Variant of 众 zhòng: crowd; multitude (bound form) / many; numerous (bound form)
 
 >众	衆	zhong4	traditional	1
 counterpart	众
 group
-tag	Variant of 眾 zhòng: (bound form) crowd; multitude / (bound form) many; numerous
+tag	Variant of 眾 zhòng: crowd; multitude (bound form) / many; numerous (bound form)
 
 >伭	伭	xian2	simplified	1
 group
@@ -776,13 +1106,61 @@ sense	2	my
 sense	3	we
 sense	4	our
 
->似	似	shi4	simplified	1
+>伹	伹	qu1	simplified	1
 group
-sense	1	used in 似的 shìde
+pos	adjective
+sense	1	clumsy and dumb
+sense	2	slow-witted
 
->似	似	shi4	traditional	1
+>伹	伹	qu1	traditional	1
 group
-sense	1	used in 似的 shìde
+pos	adjective
+sense	1	clumsy and dumb
+sense	2	slow-witted
+
+>佉	佉	qu1	simplified	1
+group
+tag	Surname Qu
+
+>佉	佉	qu1	traditional	1
+group
+tag	Surname Qu
+
+>体	體	ti3	simplified	1
+counterpart	體
+group
+pos	noun
+sense	1	body
+sense	2	form
+sense	3	style
+sense	4	system
+sense	5	substance
+sense	6	to experience
+sense	7	aspect (linguistics)
+
+>体	體	ti3	traditional	1
+counterpart	体
+group
+pos	noun
+sense	1	body
+sense	2	form
+sense	3	style
+sense	4	system
+sense	5	substance
+sense	6	to experience
+sense	7	aspect (linguistics)
+
+>体检	體檢	ti3 jian3	simplified	1
+counterpart	體檢
+group
+pos	noun
+tag	Abbreviation for 体格检查 tǐgéjiǎnchá
+
+>体检	體檢	ti3 jian3	traditional	1
+counterpart	体检
+group
+pos	noun
+tag	Abbreviation for 體格檢查 tǐgéjiǎnchá
 
 >你	你	ni3	simplified	1
 group
@@ -833,6 +1211,16 @@ pos	adjective
 tag	Variant of 仙, immortal
 sense	1	light (as a feather)
 
+>佢	佢	qu2	simplified	1
+group
+pos	pronoun
+sense	1	(Cantonese) he, she, it
+
+>佢	佢	qu2	traditional	1
+group
+pos	pronoun
+sense	1	(Cantonese) he, she, it
+
 >使	使	shi3	simplified	1
 group
 pos	verb
@@ -871,6 +1259,28 @@ group
 pos	noun
 sense	1	companion
 
+>侧	側	ce4	simplified	1
+counterpart	側
+group
+pos	noun · adjective · adverb · verb
+sense	1	the side
+sense	2	to incline towards
+sense	3	to lean
+sense	4	inclined
+sense	5	lateral
+sense	6	side
+
+>侧	側	ce4	traditional	1
+counterpart	侧
+group
+pos	noun · adjective · adverb · verb
+sense	1	the side
+sense	2	to incline towards
+sense	3	to lean
+sense	4	inclined
+sense	5	lateral
+sense	6	side
+
 >侯	侯	hou4	simplified	1
 group
 sense	1	used in 闽侯 Mǐnhòu (the name of a place in Fujian)
@@ -878,6 +1288,52 @@ sense	1	used in 闽侯 Mǐnhòu (the name of a place in Fujian)
 >侯	侯	hou4	traditional	1
 group
 sense	1	used in 閩侯 Mǐnhòu (the name of a place in Fujian)
+
+>侵略	侵略	qin1 lüe4	simplified	1
+group
+pos	verb
+sense	1	to invade
+sense	2	invasion
+
+>侵略	侵略	qin1 lüe4	traditional	1
+group
+pos	verb
+sense	1	to invade
+sense	2	invasion
+
+>侵略军	侵略軍	qin1 lüe4 jun1	simplified	1
+counterpart	侵略軍
+group
+pos	noun
+sense	1	invading army
+
+>侵略军	侵略軍	qin1 lüe4 jun1	traditional	1
+counterpart	侵略军
+group
+pos	noun
+sense	1	invading army
+
+>侵略战争	侵略戰爭	qin1 lüe4 zhan4 zheng1	simplified	1
+counterpart	侵略戰爭
+group
+pos	noun
+sense	1	war of aggression
+
+>侵略战争	侵略戰爭	qin1 lüe4 zhan4 zheng1	traditional	1
+counterpart	侵略战争
+group
+pos	noun
+sense	1	war of aggression
+
+>侵略者	侵略者	qin1 lüe4 zhe3	simplified	1
+group
+pos	noun
+sense	1	aggressors; invaders
+
+>侵略者	侵略者	qin1 lüe4 zhe3	traditional	1
+group
+pos	noun
+sense	1	aggressors; invaders
 
 >俩	倆	liang3	simplified	1
 counterpart	倆
@@ -888,6 +1344,20 @@ sense	1	used in 伎俩 jìliǎng
 counterpart	俩
 group
 sense	1	used in 伎倆 jìliǎng
+
+>俱	俱	ju4	simplified	1
+group
+pos	adjective · adverb
+sense	1	(literary) all; both; entirely; without exception
+sense	2	(literary) to be together
+sense	3	(literary) to be alike
+
+>俱	俱	ju4	traditional	1
+group
+pos	adjective · adverb
+sense	1	(literary) all; both; entirely; without exception
+sense	2	(literary) to be together
+sense	3	(literary) to be alike
 
 >倏	倏	shu1	simplified	1
 group
@@ -903,9 +1373,9 @@ tag	Taiwan pronunciation shù
 sense	1	sudden
 sense	2	abrupt
 group	倐
-tag	Variant of 倏 shū: sudden / abrupt / Taiwan pr.
+tag	Variant of 倏 shū: sudden / abrupt
 group	儵
-tag	Variant of 倏 shū: sudden / abrupt / Taiwan pr.
+tag	Variant of 倏 shū: sudden / abrupt
 
 >倏	倏	shu1	traditional	1
 group
@@ -917,22 +1387,22 @@ sense	2	abrupt
 >倏	倐	shu1	simplified	1
 counterpart	倐
 group
-tag	Variant of 倏 shū: sudden / abrupt / Taiwan pr.
+tag	Variant of 倏 shū: sudden / abrupt
 
 >倏	倐	shu1	traditional	1
 counterpart	倏
 group
-tag	Variant of 倏 shū: sudden / abrupt / Taiwan pr.
+tag	Variant of 倏 shū: sudden / abrupt
 
 >倏	儵	shu1	simplified	1
 counterpart	儵
 group
-tag	Variant of 倏 shū: sudden / abrupt / Taiwan pr.
+tag	Variant of 倏 shū: sudden / abrupt
 
 >倏	儵	shu1	traditional	1
 counterpart	倏
 group
-tag	Variant of 倏 shū: sudden / abrupt / Taiwan pr.
+tag	Variant of 倏 shū: sudden / abrupt
 
 >候	候	hou4	simplified	1
 group
@@ -1075,6 +1545,24 @@ sense	2	gentleman; sir; mister (Mr.)
 sense	3	husband
 sense	4	(dialect) doctor
 mw	位 wèi
+
+>光	光	guang1	simplified	1
+group
+pos	noun · verb · adverb · adjective
+sense	1	light; ray (CL:道 dào)
+sense	2	bright; shiny
+sense	3	only; merely
+sense	4	used up; finished
+sense	5	to leave (a part of the body) uncovered
+
+>光	光	guang1	traditional	1
+group
+pos	noun · verb · adverb · adjective
+sense	1	light; ray (CL:道 dào)
+sense	2	bright; shiny
+sense	3	only; merely
+sense	4	used up; finished
+sense	5	to leave (a part of the body) uncovered
 
 >兔	兎	tu4	simplified	1
 counterpart	兎
@@ -1229,6 +1717,56 @@ sense	1	(particle in old Chinese similar to 啊)
 group
 sense	1	(particle in old Chinese similar to 啊)
 
+>具	具	ju4	simplified	1
+group
+pos	noun · verb
+sense	1	tool
+sense	2	device
+sense	3	utensil
+sense	4	equipment
+sense	5	instrument
+sense	6	talent
+sense	7	ability
+sense	8	to possess
+sense	9	to have
+sense	10	to provide
+sense	11	to furnish
+sense	12	to state
+sense	13	classifier for devices, coffins, dead bodies
+
+>具	具	ju4	traditional	1
+group
+pos	noun · verb
+sense	1	tool
+sense	2	device
+sense	3	utensil
+sense	4	equipment
+sense	5	instrument
+sense	6	talent
+sense	7	ability
+sense	8	to possess
+sense	9	to have
+sense	10	to provide
+sense	11	to furnish
+sense	12	to state
+sense	13	classifier for devices, coffins, dead bodies
+
+>册	冊	ce4	simplified	1
+counterpart	冊
+group
+pos	measure word · noun
+sense	1	book
+sense	2	booklet
+sense	3	classifier for books
+
+>册	冊	ce4	traditional	1
+counterpart	册
+group
+pos	measure word · noun
+sense	1	book
+sense	2	booklet
+sense	3	classifier for books
+
 >写	寫	xie3	simplified	1
 counterpart	寫
 group
@@ -1356,6 +1894,137 @@ sense	3	to reduce
 sense	4	to subtract
 sense	5	to diminish
 
+>凡	凡	fan2	simplified	1
+group
+pos	adjective · idiom · noun
+sense	1	ordinary
+sense	2	commonplace
+sense	3	mundane
+sense	4	temporal
+sense	5	of the material world (as opposed to supernatural or immortal levels)
+sense	6	every
+sense	7	all
+sense	8	whatever
+sense	9	altogether
+sense	10	gist
+sense	11	outline
+sense	12	note of Chinese musical scale
+
+>凡	凡	fan2	simplified	2
+group	凡
+pos	adjective · idiom · noun
+sense	1	ordinary
+sense	2	commonplace
+sense	3	mundane
+sense	4	temporal
+sense	5	of the material world (as opposed to supernatural or immortal levels)
+sense	6	every
+sense	7	all
+sense	8	whatever
+sense	9	altogether
+sense	10	gist
+sense	11	outline
+sense	12	note of Chinese musical scale
+group	凢
+tag	Variant of 凡 fán: ordinary / commonplace / mundane
+
+>凡	凡	fan2	traditional	1
+group
+pos	adjective · idiom · noun
+sense	1	ordinary
+sense	2	commonplace
+sense	3	mundane
+sense	4	temporal
+sense	5	of the material world (as opposed to supernatural or immortal levels)
+sense	6	every
+sense	7	all
+sense	8	whatever
+sense	9	altogether
+sense	10	gist
+sense	11	outline
+sense	12	note of Chinese musical scale
+
+>凡	凢	fan2	simplified	1
+counterpart	凢
+group
+tag	Variant of 凡 fán: ordinary / commonplace / mundane
+
+>凡	凢	fan2	traditional	1
+counterpart	凡
+group
+tag	Variant of 凡 fán: ordinary / commonplace / mundane
+
+>刞	刞	qu4	simplified	1
+group
+tag	Old variant of 耝 qù: to plow / (ancient place name)
+
+>刞	刞	qu4	traditional	1
+group
+tag	Old variant of 耝 qù: to plow / (ancient place name)
+
+>剃	剃	ti4	simplified	1
+group
+pos	verb
+sense	1	to shave
+
+>剃	剃	ti4	traditional	1
+group
+pos	verb
+sense	1	to shave
+
+>剃	薙	ti4	simplified	1
+counterpart	薙
+group
+pos	verb
+sense	1	shave
+sense	2	to weed
+
+>剃	薙	ti4	simplified	3
+group	薙
+pos	verb
+sense	1	shave
+sense	2	to weed
+group	剃
+pos	verb
+sense	1	to shave
+group	鬀
+tag	Variant of 剃 tì: to shave
+
+>剃	薙	ti4	traditional	1
+counterpart	剃
+group
+pos	verb
+sense	1	shave
+sense	2	to weed
+
+>剃	鬀	ti4	simplified	1
+counterpart	鬀
+group
+tag	Variant of 剃 tì: to shave
+
+>剃	鬀	ti4	traditional	1
+counterpart	剃
+group
+tag	Variant of 剃 tì: to shave
+
+>剧	劇	ju4	simplified	1
+counterpart	劇
+group
+pos	adjective · noun
+sense	1	theatrical work (play, opera, TV series etc)
+sense	2	dramatic (change, increase etc)
+sense	3	acute
+sense	4	severe
+
+>剧	劇	ju4	traditional	1
+counterpart	剧
+group
+pos	adjective · noun
+sense	1	theatrical work (play, opera, TV series etc)
+sense	2	dramatic (change, increase etc)
+sense	3	acute
+sense	4	severe
+
 >剪	剪	jian3	simplified	1
 group
 pos	verb · noun
@@ -1374,6 +2043,86 @@ sense	2	to cut as with scissors
 sense	3	(bound form) to wipe out; to exterminate
 sense	4	to edit (video, audio etc)
 
+>努	努	nu3	simplified	1
+group
+pos	verb
+sense	1	to exert
+sense	2	to strive
+
+>努	努	nu3	traditional	1
+group
+pos	verb
+sense	1	to exert
+sense	2	to strive
+
+>努力	努力	nu3 li4	simplified	1
+group
+pos	verb · adjective · adverb · noun
+sense	1	to make an effort; to try hard; to strive
+sense	2	hard-working; conscientious
+
+>努力	努力	nu3 li4	traditional	1
+group
+pos	verb · adjective · adverb · noun
+sense	1	to make an effort; to try hard; to strive
+sense	2	hard-working; conscientious
+
+>努尔哈赤	努爾哈赤	nu3 er3 ha1 chi4	simplified	1
+counterpart	努爾哈赤
+group
+proper	1	Nurhaci (1559-1626), founder and first Khan of the Manchu Later Jin dynasty 后金 HòuJīn (from 1616)
+
+>努尔哈赤	努爾哈赤	nu3 er3 ha1 chi4	traditional	1
+counterpart	努尔哈赤
+group
+proper	1	Nurhaci (1559-1626), founder and first Khan of the Manchu Later Jin dynasty 後金 HòuJīn (from 1616)
+
+>勤	勤	qin2	simplified	1
+group
+pos	adjective · adverb
+sense	1	diligent; industrious; hardworking
+sense	2	frequent; regular; constant
+sense	3	(bound form) work; duty; attendance
+
+>勤	勤	qin2	simplified	2
+group	勤
+pos	adjective · adverb
+sense	1	diligent; industrious; hardworking
+sense	2	frequent; regular; constant
+sense	3	(bound form) work; duty; attendance
+group	懃
+sense	1	(literary) diligent; industrious; hardworking (variant of 勤 qín)
+sense	2	(literary) solicitous; attentive
+
+>勤	勤	qin2	traditional	1
+group
+pos	adjective · adverb
+sense	1	diligent; industrious; hardworking
+sense	2	frequent; regular; constant
+sense	3	(bound form) work; duty; attendance
+
+>勤	懃	qin2	simplified	1
+counterpart	懃
+group
+sense	1	(literary) diligent; industrious; hardworking (variant of 勤 qín)
+sense	2	(literary) solicitous; attentive
+
+>勤	懃	qin2	traditional	1
+counterpart	勤
+group
+sense	1	(literary) diligent; industrious; hardworking (variant of 勤 qín)
+sense	2	(literary) solicitous; attentive
+
+>匚	匚	fang1	simplified	1
+group
+pos	noun
+sense	1	"right open box" radical (Kangxi radical 22), occurring in 区, 医, 匹 etc
+
+>匚	匚	fang1	traditional	1
+group
+pos	noun
+sense	1	"right open box" radical (Kangxi radical 22), occurring in 区, 医, 匹 etc
+
 >匴	匴	suan3	simplified	1
 group
 pos	noun
@@ -1385,6 +2134,28 @@ group
 pos	noun
 sense	1	bamboo utensil used for washing rice in ancient times
 sense	2	bamboo container for a hat used in the capping ceremony 冠禮 guànlǐ in ancient times
+
+>区	區	qu1	simplified	1
+counterpart	區
+group
+pos	noun
+sense	1	area
+sense	2	region
+sense	3	district
+sense	4	small
+sense	5	distinguish
+mw	个 gè
+
+>区	區	qu1	traditional	1
+counterpart	区
+group
+pos	noun
+sense	1	area
+sense	2	region
+sense	3	district
+sense	4	small
+sense	5	distinguish
+mw	個 gè
 
 >匾	匾	bian3	simplified	1
 group
@@ -1422,11 +2193,45 @@ sense	2	10
 
 >卛	卛	lü4	simplified	1
 group
-tag	Old variant of 率 lǜ: (bound form) ratio; rate; proportion
+tag	Old variant of 率 lǜ: ratio; rate; proportion (bound form)
 
 >卛	卛	lü4	traditional	1
 group
-tag	Old variant of 率 lǜ: (bound form) ratio; rate; proportion
+tag	Old variant of 率 lǜ: ratio; rate; proportion (bound form)
+
+>卢	盧	lu2	simplified	1
+counterpart	盧
+group
+pos	noun · adjective
+tag	Surname Lu
+tag	Abbreviation for Luxembourg 卢森堡 Lúsēnbǎo
+tag	Old variant of 庐 lú
+sense	1	(old) rice vessel
+sense	2	black
+sense	3	(slang) (Tw) troublesome
+sense	4	fussy
+
+>卢	盧	lu2	traditional	1
+counterpart	卢
+group
+pos	noun · adjective
+tag	Surname Lu
+tag	Abbreviation for Luxembourg 盧森堡 Lúsēnbǎo
+tag	Old variant of 廬 lú
+sense	1	(old) rice vessel
+sense	2	black
+sense	3	(slang) (Tw) troublesome
+sense	4	fussy
+
+>卢恩字母	盧恩字母	lu2 en1 zi4 mu3	simplified	1
+counterpart	盧恩字母
+group
+sense	1	rune
+
+>卢恩字母	盧恩字母	lu2 en1 zi4 mu3	traditional	1
+counterpart	卢恩字母
+group
+sense	1	rune
 
 >卧	臥	wo4	simplified	1
 counterpart	臥
@@ -1480,6 +2285,38 @@ group
 pos	verb
 sense	1	to unload; to remove; to detach; to get rid of
 
+>厕	厠	ce4	simplified	1
+counterpart	厠
+group
+tag	Variant of 厕 cè: restroom; toilet; lavatory (bound form) / to be mingled with; to…
+
+>厕	厠	ce4	traditional	1
+counterpart	厕
+group
+tag	Variant of 廁 cè: restroom; toilet; lavatory (bound form) / to be mingled with; to…
+
+>厕	廁	ce4	simplified	1
+counterpart	廁
+group
+pos	noun
+sense	1	(bound form) restroom; toilet; lavatory
+sense	2	(literary) to be mingled with; to be involved in
+
+>厕	廁	ce4	simplified	2
+group	廁
+pos	noun
+sense	1	(bound form) restroom; toilet; lavatory
+sense	2	(literary) to be mingled with; to be involved in
+group	厠
+tag	Variant of 厕 cè: restroom; toilet; lavatory (bound form) / to be mingled with; to…
+
+>厕	廁	ce4	traditional	1
+counterpart	厕
+group
+pos	noun
+sense	1	(bound form) restroom; toilet; lavatory
+sense	2	(literary) to be mingled with; to be involved in
+
 >厚	厚	hou4	simplified	1
 group
 pos	adjective
@@ -1501,6 +2338,42 @@ sense	4	generous
 sense	5	rich or strong in flavor
 sense	6	to favor
 sense	7	to stress
+
+>去	去	qu4	simplified	1
+group
+pos	verb · adjective · adverb · noun
+sense	1	to go
+sense	2	to go to (a place)
+sense	3	(of a time etc) last
+sense	4	just passed
+sense	5	to send
+sense	6	to remove
+sense	7	to get rid of
+sense	8	to reduce
+sense	9	to be apart from in space or time
+sense	10	to die (euphemism)
+sense	11	to play (a part)
+sense	12	(when used either before or after a verb) to go in order to do sth
+sense	13	(after a verb of motion indicates movement away from the speaker)
+sense	14	(used after certain verbs to indicate detachment or separation)
+
+>去	去	qu4	traditional	1
+group
+pos	verb · adjective · adverb · noun
+sense	1	to go
+sense	2	to go to (a place)
+sense	3	(of a time etc) last
+sense	4	just passed
+sense	5	to send
+sense	6	to remove
+sense	7	to get rid of
+sense	8	to reduce
+sense	9	to be apart from in space or time
+sense	10	to die (euphemism)
+sense	11	to play (a part)
+sense	12	(when used either before or after a verb) to go in order to do sth
+sense	13	(after a verb of motion indicates movement away from the speaker)
+sense	14	(used after certain verbs to indicate detachment or separation)
 
 >县	縣	xian4	simplified	1
 counterpart	縣
@@ -1550,6 +2423,22 @@ sense	10	to rebel
 sense	11	to use analogy
 sense	12	instead
 
+>反感	反感	fan3 gan3	simplified	1
+group
+pos	noun · verb
+sense	1	to be disgusted with
+sense	2	to dislike
+sense	3	bad reaction
+sense	4	antipathy
+
+>反感	反感	fan3 gan3	traditional	1
+group
+pos	noun · verb
+sense	1	to be disgusted with
+sense	2	to dislike
+sense	3	bad reaction
+sense	4	antipathy
+
 >反过来	反過來	fan3 guo5 lai2	simplified	1
 counterpart	反過來
 group
@@ -1593,6 +2482,38 @@ tag	Taiwan pronunciation shú
 sense	1	uncle
 sense	2	father's younger brother
 sense	3	husband's younger brother
+
+>取	取	qu3	simplified	1
+group
+pos	verb
+sense	1	to take
+sense	2	to get
+sense	3	to choose
+sense	4	to fetch
+
+>取	取	qu3	traditional	1
+group
+pos	verb
+sense	1	to take
+sense	2	to get
+sense	3	to choose
+sense	4	to fetch
+
+>句	句	ju4	simplified	1
+group
+pos	noun · measure word
+sense	1	sentence
+sense	2	clause
+sense	3	phrase
+sense	4	classifier for phrases or lines of verse
+
+>句	句	ju4	traditional	1
+group
+pos	noun · measure word
+sense	1	sentence
+sense	2	clause
+sense	3	phrase
+sense	4	classifier for phrases or lines of verse
 
 >叫	叫	jiao4	simplified	1
 group
@@ -1786,13 +2707,13 @@ sense	2	to suck in
 sense	3	to absorb
 sense	4	to inhale
 
->呢	呢	ni2	simplified	1
+>呶	呶	nu3	simplified	1
 group
-sense	1	dense wool fabric (used for coats and jackets)
+sense	1	to pout
 
->呢	呢	ni2	traditional	1
+>呶	呶	nu3	traditional	1
 group
-sense	1	dense wool fabric (used for coats and jackets)
+sense	1	to pout
 
 >命	命	ming4	simplified	1
 group
@@ -1809,6 +2730,18 @@ sense	1	life
 sense	2	fate
 sense	3	order or command
 sense	4	to assign a name, title etc
+
+>咣	咣	guang1	simplified	1
+group
+pos	noun · verb
+sense	1	(onom.) bang
+sense	2	door banging shut
+
+>咣	咣	guang1	traditional	1
+group
+pos	noun · verb
+sense	1	(onom.) bang
+sense	2	door banging shut
 
 >咸	咸	xian2	simplified	1
 group
@@ -1922,6 +2855,40 @@ sense	6	happiness
 sense	7	delight
 sense	8	glad
 
+>喜欢	喜歡	xi3 huan5	simplified	1
+counterpart	喜歡
+group
+pos	verb · adjective
+sense	1	to like; to be fond of
+sense	2	to be happy; to be pleased
+sense	3	to tend to
+
+>喜欢	喜歡	xi3 huan5	traditional	1
+counterpart	喜欢
+group
+pos	verb · adjective
+sense	1	to like; to be fond of
+sense	2	to be happy; to be pleased
+sense	3	to tend to
+
+>喜爱	喜愛	xi3 ai4	simplified	1
+counterpart	喜愛
+group
+pos	verb
+sense	1	to like
+sense	2	to love
+sense	3	to be fond of
+sense	4	favorite
+
+>喜爱	喜愛	xi3 ai4	traditional	1
+counterpart	喜爱
+group
+pos	verb
+sense	1	to like
+sense	2	to love
+sense	3	to be fond of
+sense	4	favorite
+
 >喨	喨	liang4	simplified	1
 group
 pos	adjective
@@ -1941,6 +2908,16 @@ sense	1	used in 嗒然 tàrán and 嗒丧 tàsàng
 group
 pos	verb
 sense	1	used in 嗒然 tàrán and 嗒喪 tàsàng
+
+>嗜	嗜	shi4	simplified	1
+group
+pos	verb
+sense	1	(bound form) to have a strong liking for; to be addicted to
+
+>嗜	嗜	shi4	traditional	1
+group
+pos	verb
+sense	1	(bound form) to have a strong liking for; to be addicted to
 
 >嚃	嚃	ta4	simplified	1
 group
@@ -2130,6 +3107,20 @@ counterpart	土𱇏鱼
 group
 sense	1	(Tw) Spanish mackerel
 
+>坊	坊	fang1	simplified	1
+group
+pos	noun
+tag	Surname Fang
+sense	1	lane (usually as part of a street name)
+sense	2	memorial archway
+
+>坊	坊	fang1	traditional	1
+group
+pos	noun
+tag	Surname Fang
+sense	1	lane (usually as part of a street name)
+sense	2	memorial archway
+
 >坚果	堅果	jian1 guo3	simplified	1
 counterpart	堅果
 group
@@ -2141,6 +3132,18 @@ counterpart	坚果
 group
 pos	noun
 sense	1	nut
+
+>坴	坴	lu4	simplified	1
+group
+pos	noun
+sense	1	a clod of earth
+sense	2	land
+
+>坴	坴	lu4	traditional	1
+group
+pos	noun
+sense	1	a clod of earth
+sense	2	land
 
 >垏	垏	lü4	simplified	1
 group
@@ -2161,6 +3164,16 @@ sense	1	thick
 group
 pos	adjective
 sense	1	thick
+
+>垙	垙	guang1	simplified	1
+group
+sense	1	(literary) footpath separating fields
+sense	2	(used in place names)
+
+>垙	垙	guang1	traditional	1
+group
+sense	1	(literary) footpath separating fields
+sense	2	(used in place names)
 
 >堄	堄	ni4	simplified	1
 group
@@ -2276,6 +3289,72 @@ sense	1	to ram; to tamp
 sense	2	a rammer; a tamper
 sense	3	excellent; exceptionally good
 
+>女儿	女兒	nü3 er2	simplified	1
+counterpart	女兒
+group
+pos	noun
+sense	1	daughter
+
+>女儿	女兒	nü3 er2	traditional	1
+counterpart	女儿
+group
+pos	noun
+sense	1	daughter
+
+>女儿墙	女兒牆	nü3 er2 qiang2	simplified	1
+counterpart	女兒牆
+group
+pos	noun
+sense	1	crenelated parapet wall
+
+>女儿墙	女兒牆	nü3 er2 qiang2	traditional	1
+counterpart	女儿墙
+group
+pos	noun
+sense	1	crenelated parapet wall
+
+>女儿红	女兒紅	nü3 er2 hong2	simplified	1
+counterpart	女兒紅
+group
+pos	noun
+sense	1	kind of Chinese wine
+
+>女儿红	女兒紅	nü3 er2 hong2	traditional	1
+counterpart	女儿红
+group
+pos	noun
+sense	1	kind of Chinese wine
+
+>奴	奴	nu2	simplified	1
+group
+pos	noun
+sense	1	slave
+
+>奴	奴	nu2	traditional	1
+group
+pos	noun
+sense	1	slave
+
+>奴儿干	奴兒干	nu2 er2 gan1	simplified	1
+counterpart	奴兒干
+group
+proper	1	part of Heilongjiang and the Vladivostok area ruled by the Ming dynasty
+
+>奴儿干	奴兒干	nu2 er2 gan1	traditional	1
+counterpart	奴儿干
+group
+proper	1	part of Heilongjiang and the Vladivostok area ruled by the Ming dynasty
+
+>奴儿干都司	奴兒干都司	nu2 er2 gan1 du1 si1	simplified	1
+counterpart	奴兒干都司
+group
+proper	1	the Ming dynasty provincial headquarters in the Heilongjiang and Vladivostok area
+
+>奴儿干都司	奴兒干都司	nu2 er2 gan1 du1 si1	traditional	1
+counterpart	奴儿干都司
+group
+proper	1	the Ming dynasty provincial headquarters in the Heilongjiang and Vladivostok area
+
 >她	她	ta1	simplified	1
 group
 pos	pronoun
@@ -2285,6 +3364,20 @@ sense	1	she
 group
 pos	pronoun
 sense	1	she
+
+>妨	妨	fang2	simplified	1
+group
+pos	verb
+sense	1	to hinder
+sense	2	(in the negative or interrogative) (no) harm
+sense	3	(what) harm
+
+>妨	妨	fang2	traditional	1
+group
+pos	verb
+sense	1	to hinder
+sense	2	(in the negative or interrogative) (no) harm
+sense	3	(what) harm
 
 >妮	妮	ni1	simplified	1
 group
@@ -2359,6 +3452,18 @@ sense	1	elegant
 sense	2	refined
 sense	3	to be skilled at
 
+>娶	娶	qu3	simplified	1
+group
+pos	verb
+sense	1	to take a wife
+sense	2	to marry (a woman)
+
+>娶	娶	qu3	traditional	1
+group
+pos	verb
+sense	1	to take a wife
+sense	2	to marry (a woman)
+
 >媳	媳	xi2	simplified	1
 group
 pos	noun
@@ -2398,6 +3503,18 @@ group
 pos	adjective
 sense	1	cunning
 sense	2	slender
+
+>孥	孥	nu2	simplified	1
+group
+pos	noun
+sense	1	child
+sense	2	offspring
+
+>孥	孥	nu2	traditional	1
+group
+pos	noun
+sense	1	child
+sense	2	offspring
 
 >学习	學習	xue2 xi2	simplified	1
 counterpart	學習
@@ -2600,6 +3717,73 @@ group
 pos	noun
 sense	1	Buddhist nun
 sense	2	(often used in phonetic spellings)
+
+>局	侷	ju2	simplified	1
+counterpart	侷
+group
+sense	1	narrow
+
+>局	侷	ju2	traditional	1
+counterpart	局
+group
+sense	1	narrow
+
+>局	局	ju2	simplified	1
+group
+pos	noun
+sense	1	office
+sense	2	situation
+sense	3	classifier for games: match, set, round etc
+
+>局	局	ju2	simplified	3
+group	局
+pos	noun
+sense	1	office
+sense	2	situation
+sense	3	classifier for games: match, set, round etc
+group	侷
+sense	1	narrow
+group	跼
+sense	1	cramped; narrow
+
+>局	局	ju2	traditional	1
+group
+pos	noun
+sense	1	office
+sense	2	situation
+sense	3	classifier for games: match, set, round etc
+
+>局	跼	ju2	simplified	1
+counterpart	跼
+group
+sense	1	cramped; narrow
+
+>局	跼	ju2	traditional	1
+counterpart	局
+group
+sense	1	cramped; narrow
+
+>居	居	ju1	simplified	1
+group
+pos	verb
+tag	Surname Ju
+sense	1	(literary) to reside; to live
+sense	2	(bound form) to occupy (a position)
+sense	3	(literary) to store up
+sense	4	(literary) to remain; to stay
+sense	5	(bound form) residence; dwelling
+sense	6	(bound form) used in names of restaurants
+
+>居	居	ju1	traditional	1
+group
+pos	verb
+tag	Surname Ju
+sense	1	(literary) to reside; to live
+sense	2	(bound form) to occupy (a position)
+sense	3	(literary) to store up
+sense	4	(literary) to remain; to stay
+sense	5	(bound form) residence; dwelling
+sense	6	(bound form) used in names of restaurants
 
 >屎	屎	shi3	simplified	1
 group
@@ -2851,6 +4035,52 @@ group
 pos	noun
 sense	1	working meal
 
+>巨	巨	ju4	simplified	1
+group
+pos	adjective
+sense	1	very large; huge; tremendous; gigantic
+sense	2	(coll.) very; extremely
+
+>巨	巨	ju4	simplified	2
+group	巨
+pos	adjective
+sense	1	very large; huge; tremendous; gigantic
+sense	2	(coll.) very; extremely
+group	鉅
+tag	Variant of 巨 jù: very large; huge; tremendous; gigantic / very; extremely (coll.)
+
+>巨	巨	ju4	traditional	1
+group
+pos	adjective
+sense	1	very large; huge; tremendous; gigantic
+sense	2	(coll.) very; extremely
+
+>巨	鉅	ju4	simplified	1
+counterpart	鉅
+group
+tag	Variant of 巨 jù: very large; huge; tremendous; gigantic / very; extremely (coll.)
+
+>巨	鉅	ju4	traditional	1
+counterpart	巨
+group
+tag	Variant of 巨 jù: very large; huge; tremendous; gigantic / very; extremely (coll.)
+
+>已	已	yi3	simplified	1
+group
+pos	adverb
+sense	1	already
+sense	2	(bound form) to stop; to cease; to end
+sense	3	(literary) thereafter; afterward
+sense	4	(literary) too; excessively
+
+>已	已	yi3	traditional	1
+group
+pos	adverb
+sense	1	already
+sense	2	(bound form) to stop; to cease; to end
+sense	3	(literary) thereafter; afterward
+sense	4	(literary) too; excessively
+
 >市	市	shi4	simplified	1
 group
 pos	verb · noun
@@ -2926,6 +4156,74 @@ group
 pos	noun
 sense	1	woven mat (variant of 席 xí)
 
+>广	廣	guang3	simplified	1
+counterpart	廣
+group
+pos	adjective
+tag	Surname Guang
+sense	1	wide
+sense	2	numerous
+sense	3	to spread
+
+>广	廣	guang3	traditional	1
+counterpart	广
+group
+pos	adjective
+tag	Surname Guang
+sense	1	wide
+sense	2	numerous
+sense	3	to spread
+
+>广州	廣州	guang3 zhou1	simplified	1
+counterpart	廣州
+group
+proper	1	see 广州市 GuǎngzhōuShì
+
+>广州	廣州	guang3 zhou1	traditional	1
+counterpart	广州
+group
+proper	1	see 廣州市 GuǎngzhōuShì
+
+>广州中医药大学	廣州中醫藥大學	guang3 zhou1 zhong1 yi1 yao4 da4 xue2	simplified	1
+counterpart	廣州中醫藥大學
+group
+proper	1	Guangzhou University of Chinese Medicine
+
+>广州中医药大学	廣州中醫藥大學	guang3 zhou1 zhong1 yi1 yao4 da4 xue2	traditional	1
+counterpart	广州中医药大学
+group
+proper	1	Guangzhou University of Chinese Medicine
+
+>广州市	廣州市	guang3 zhou1 shi4	simplified	1
+counterpart	廣州市
+group
+proper	1	Guangzhou, sub-provincial city and capital of Guangdong Province 广东省 GuǎngdōngShěng
+
+>广州市	廣州市	guang3 zhou1 shi4	traditional	1
+counterpart	广州市
+group
+proper	1	Guangzhou, sub-provincial city and capital of Guangdong Province 廣東省 GuǎngdōngShěng
+
+>广州日报	廣州日報	guang3 zhou1 ri4 bao4	simplified	1
+counterpart	廣州日報
+group
+proper	1	Guangzhou Daily
+
+>广州日报	廣州日報	guang3 zhou1 ri4 bao4	traditional	1
+counterpart	广州日报
+group
+proper	1	Guangzhou Daily
+
+>广州美术学院	廣州美術學院	guang3 zhou1 mei3 shu4 xue2 yuan4	simplified	1
+counterpart	廣州美術學院
+group
+proper	1	Guangzhou Academy of Fine Arts
+
+>广州美术学院	廣州美術學院	guang3 zhou1 mei3 shu4 xue2 yuan4	traditional	1
+counterpart	广州美术学院
+group
+proper	1	Guangzhou Academy of Fine Arts
+
 >建	建	jian4	simplified	1
 group
 pos	verb
@@ -2995,6 +4293,60 @@ sense	3	watchspring
 sense	4	chord (segment of curve)
 sense	5	hypotenuse
 mw	根 gēn
+
+>弩	弩	nu3	simplified	1
+group
+pos	noun
+sense	1	crossbow
+
+>弩	弩	nu3	traditional	1
+group
+pos	noun
+sense	1	crossbow
+
+>录	彔	lu4	simplified	1
+counterpart	彔
+group
+pos	verb
+sense	1	to carve wood
+
+>录	彔	lu4	traditional	1
+counterpart	录
+group
+pos	verb
+sense	1	to carve wood
+
+>录	錄	lu4	simplified	1
+counterpart	錄
+group
+pos	verb
+tag	Surname Lu
+sense	1	diary
+sense	2	record
+sense	3	to hit
+sense	4	to copy
+
+>录	錄	lu4	simplified	2
+group	錄
+pos	verb
+tag	Surname Lu
+sense	1	diary
+sense	2	record
+sense	3	to hit
+sense	4	to copy
+group	彔
+pos	verb
+sense	1	to carve wood
+
+>录	錄	lu4	traditional	1
+counterpart	录
+group
+pos	verb
+tag	Surname Lu
+sense	1	diary
+sense	2	record
+sense	3	to hit
+sense	4	to copy
 
 >彸	彸	zhong1	simplified	1
 group
@@ -3079,6 +4431,36 @@ sense	2	(literary) pleased; gratified; happy
 group
 sense	1	(literary) to want; to desire
 sense	2	(literary) pleased; gratified; happy
+
+>怒	怒	nu4	simplified	1
+group
+pos	adjective
+sense	1	anger
+sense	2	fury
+sense	3	flourishing
+sense	4	vigorous
+proper	5	Nu ethnic group
+
+>怒	怒	nu4	traditional	1
+group
+pos	adjective
+sense	1	anger
+sense	2	fury
+sense	3	flourishing
+sense	4	vigorous
+proper	5	Nu ethnic group
+
+>恻	惻	ce4	simplified	1
+counterpart	惻
+group
+pos	adjective
+sense	1	sorrowful
+
+>恻	惻	ce4	traditional	1
+counterpart	恻
+group
+pos	adjective
+sense	1	sorrowful
 
 >悢	悢	liang4	simplified	1
 group
@@ -3178,6 +4560,71 @@ sense	1	I; me; my
 group
 pos	pronoun
 sense	1	I; me; my
+
+>我们	我們	wo3 men5	simplified	1
+counterpart	我們
+group
+pos	pronoun
+sense	1	we; us; ourselves
+
+>我们	我們	wo3 men5	traditional	1
+counterpart	我们
+group
+pos	pronoun
+sense	1	we; us; ourselves
+
+>戮	剹	lu4	simplified	1
+counterpart	剹
+group
+tag	Old variant of 戮 lù
+sense	1	to peel with a knife
+
+>戮	剹	lu4	simplified	2
+group	剹
+tag	Old variant of 戮 lù
+sense	1	to peel with a knife
+group	戮
+pos	verb
+tag	Variant of 勠 lù
+sense	1	(bound form) to kill
+
+>戮	剹	lu4	traditional	1
+counterpart	戮
+group
+tag	Old variant of 戮 lù
+sense	1	to peel with a knife
+
+>戮	戮	lu4	simplified	1
+group
+pos	verb
+tag	Variant of 勠 lù
+sense	1	(bound form) to kill
+
+>戮	戮	lu4	traditional	1
+group
+pos	verb
+tag	Variant of 勠 lù
+sense	1	(bound form) to kill
+
+>房	房	fang2	simplified	1
+group
+pos	noun · measure word
+tag	Surname Fang
+sense	1	house
+sense	2	room
+sense	3	branch of an extended family
+sense	4	classifier for family members (or concubines)
+mw	间 jiān
+
+>房	房	fang2	traditional	1
+group
+pos	noun · measure word
+tag	Surname Fang
+sense	1	house
+sense	2	room
+sense	3	branch of an extended family
+sense	4	classifier for family members (or concubines)
+mw	間 jiān
 
 >所	所	suo3	simplified	1
 group
@@ -3433,6 +4880,57 @@ group
 pos	verb
 sense	1	to pick up; to collect; to gather
 
+>据	㨿	ju4	simplified	1
+counterpart	㨿
+group
+tag	Variant of 据 jù: according to / to act in accordance with / to depend on
+
+>据	㨿	ju4	traditional	1
+counterpart	据
+group
+tag	Variant of 據 jù: according to / to act in accordance with / to depend on
+
+>据	据	ju4	simplified	1
+group
+tag	Variant of 据 jù: according to / to act in accordance with / to depend on
+
+>据	据	ju4	traditional	1
+group
+tag	Variant of 據 jù: according to / to act in accordance with / to depend on
+
+>据	據	ju4	simplified	1
+counterpart	據
+group
+pos	verb
+sense	1	according to
+sense	2	to act in accordance with
+sense	3	to depend on
+sense	4	to seize
+sense	5	to occupy
+
+>据	據	ju4	simplified	3
+group	據
+pos	verb
+sense	1	according to
+sense	2	to act in accordance with
+sense	3	to depend on
+sense	4	to seize
+sense	5	to occupy
+group	㨿
+tag	Variant of 据 jù: according to / to act in accordance with / to depend on
+group	据
+tag	Variant of 据 jù: according to / to act in accordance with / to depend on
+
+>据	據	ju4	traditional	1
+counterpart	据
+group
+pos	verb
+sense	1	according to
+sense	2	to act in accordance with
+sense	3	to depend on
+sense	4	to seize
+sense	5	to occupy
+
 >掀	掀	xian1	simplified	1
 group
 pos	verb
@@ -3527,6 +5025,30 @@ sense	1	to prey on
 sense	2	predation
 sense	3	predatory
 
+>提	提	ti2	simplified	1
+group
+pos	verb
+sense	1	to carry (hanging down from the hand)
+sense	2	to lift
+sense	3	to put forward
+sense	4	to mention
+sense	5	to raise (an issue)
+sense	6	upwards character stroke
+sense	7	lifting brush stroke (in painting)
+sense	8	scoop for measuring liquid
+
+>提	提	ti2	traditional	1
+group
+pos	verb
+sense	1	to carry (hanging down from the hand)
+sense	2	to lift
+sense	3	to put forward
+sense	4	to mention
+sense	5	to raise (an issue)
+sense	6	upwards character stroke
+sense	7	lifting brush stroke (in painting)
+sense	8	scoop for measuring liquid
+
 >握	握	wo4	simplified	1
 group
 pos	verb
@@ -3553,6 +5075,54 @@ group
 pos	verb
 sense	1	to make a rubbing
 
+>撸	擼	lu1	simplified	1
+counterpart	擼
+group
+pos	noun
+sense	1	(dialect) to grasp (sth long or cylindrical) and slide the hand up or down
+sense	2	(dialect) to fire (an employee)
+sense	3	(dialect) to reprimand
+
+>撸	擼	lu1	traditional	1
+counterpart	撸
+group
+pos	noun
+sense	1	(dialect) to grasp (sth long or cylindrical) and slide the hand up or down
+sense	2	(dialect) to fire (an employee)
+sense	3	(dialect) to reprimand
+
+>擒	擒	qin2	simplified	1
+group
+pos	verb
+sense	1	to capture
+
+>擒	擒	qin2	traditional	1
+group
+pos	verb
+sense	1	to capture
+
+>放	放	fang4	simplified	1
+group
+pos	verb
+sense	1	to put
+sense	2	to place
+sense	3	to release
+sense	4	to free
+sense	5	to let go
+sense	6	to let out
+sense	7	to set off (fireworks)
+
+>放	放	fang4	traditional	1
+group
+pos	verb
+sense	1	to put
+sense	2	to place
+sense	3	to release
+sense	4	to free
+sense	5	to let go
+sense	6	to let out
+sense	7	to set off (fireworks)
+
 >斜	斜	xie2	simplified	1
 group
 pos	verb · adjective
@@ -3568,6 +5138,66 @@ sense	1	inclined
 sense	2	slanting
 sense	3	oblique
 sense	4	tilting
+
+>方	方	fang1	simplified	1
+group
+pos	noun · adjective · measure word
+tag	Surname Fang
+tag	Abbreviation for square or cubic meter
+sense	1	square
+sense	2	power or involution (math.)
+sense	3	upright
+sense	4	honest
+sense	5	fair and square
+sense	6	direction
+sense	7	side
+sense	8	party (to a contract, dispute etc)
+sense	9	place
+sense	10	method
+sense	11	prescription (medicine)
+sense	12	just when
+sense	13	only or just
+sense	14	classifier for square things
+
+>方	方	fang1	traditional	1
+group
+pos	noun · adjective · measure word
+tag	Surname Fang
+tag	Abbreviation for square or cubic meter
+sense	1	square
+sense	2	power or involution (math.)
+sense	3	upright
+sense	4	honest
+sense	5	fair and square
+sense	6	direction
+sense	7	side
+sense	8	party (to a contract, dispute etc)
+sense	9	place
+sense	10	method
+sense	11	prescription (medicine)
+sense	12	just when
+sense	13	only or just
+sense	14	classifier for square things
+
+>方案	方案	fang1 an4	simplified	1
+group
+pos	noun
+sense	1	plan
+sense	2	program (for action etc)
+sense	3	proposal
+sense	4	proposed bill
+mw	个 gè
+mw	套 tào
+
+>方案	方案	fang1 an4	traditional	1
+group
+pos	noun
+sense	1	plan
+sense	2	program (for action etc)
+sense	3	proposal
+sense	4	proposed bill
+mw	個 gè
+mw	套 tào
 
 >旅	旅	lü3	simplified	1
 group
@@ -3585,6 +5215,14 @@ sense	2	travel
 sense	3	to travel
 sense	4	brigade (army)
 
+>旊	旊	fang3	simplified	1
+group
+tag	Variant of 瓬 fǎng: potter / ceramicist
+
+>旊	旊	fang3	traditional	1
+group
+tag	Variant of 瓬 fǎng: potter / ceramicist
+
 >旎	旎	ni3	simplified	1
 group
 pos	noun
@@ -3598,12 +5236,12 @@ sense	1	used in 旖旎 yǐnǐ
 >时	旹	shi2	simplified	1
 counterpart	旹
 group
-tag	Old variant of 时 shí: (bound form) time; hour; period; season / (after a numeral) o'cl…
+tag	Old variant of 时 shí: time; hour; period; season (bound form) / o'clock; hour(s) (afte…
 
 >时	旹	shi2	traditional	1
 counterpart	时
 group
-tag	Old variant of 時 shí: (bound form) time; hour; period; season / (after a numeral) o'cl…
+tag	Old variant of 時 shí: time; hour; period; season (bound form) / o'clock; hour(s) (afte…
 
 >时	時	shi2	simplified	1
 counterpart	時
@@ -3622,7 +5260,7 @@ sense	1	(bound form) time; hour; period; season
 sense	2	(after a numeral) o'clock; hour(s)
 sense	3	(after a verb phrase or clause) when; while
 group	旹
-tag	Old variant of 时 shí: (bound form) time; hour; period; season / (after a numeral) o'cl…
+tag	Old variant of 时 shí: time; hour; period; season (bound form) / o'clock; hour(s) (afte…
 
 >时	時	shi2	traditional	1
 counterpart	时
@@ -3747,7 +5385,7 @@ sense	2	correct; right; true
 sense	3	(respectful acknowledgement of a command) very well
 sense	4	(adverb for emphatic assertion)
 group	昰
-tag	Variant of 是 shì: to be (followed by substantives only) / correct; right; true / (…
+tag	Variant of 是 shì: to be (followed by substantives only) / correct; right; true / v…
 
 >是	是	shi4	traditional	1
 group
@@ -3760,12 +5398,12 @@ sense	4	(adverb for emphatic assertion)
 >是	昰	shi4	simplified	1
 counterpart	昰
 group
-tag	Variant of 是 shì: to be (followed by substantives only) / correct; right; true / (…
+tag	Variant of 是 shì: to be (followed by substantives only) / correct; right; true / v…
 
 >是	昰	shi4	traditional	1
 counterpart	是
 group
-tag	Variant of 是 shì: to be (followed by substantives only) / correct; right; true / (…
+tag	Variant of 是 shì: to be (followed by substantives only) / correct; right; true / v…
 
 >昵	昵	ni4	simplified	1
 group
@@ -3799,6 +5437,26 @@ group
 sense	1	familiar
 sense	2	intimate
 sense	3	to approach
+
+>显	顯	xian3	simplified	1
+counterpart	顯
+group
+pos	adjective · verb
+sense	1	to make visible
+sense	2	to reveal
+sense	3	prominent
+sense	4	conspicuous
+sense	5	(prefix) phanero-
+
+>显	顯	xian3	traditional	1
+counterpart	显
+group
+pos	adjective · verb
+sense	1	to make visible
+sense	2	to reveal
+sense	3	prominent
+sense	4	conspicuous
+sense	5	(prefix) phanero-
 
 >显生代	顯生代	xian3 sheng1 dai4	simplified	1
 counterpart	顯生代
@@ -3834,6 +5492,18 @@ pos	verb
 sense	1	to dry in the air
 sense	2	(fig.) to cold-shoulder
 
+>暖和	暖和	nuan3 huo5	simplified	1
+group
+pos	adjective · verb
+sense	1	warm
+sense	2	nice and warm
+
+>暖和	暖和	nuan3 huo5	traditional	1
+group
+pos	adjective · verb
+sense	1	warm
+sense	2	nice and warm
+
 >暝	暝	ming2	simplified	1
 group
 pos	adjective · noun
@@ -3843,6 +5513,40 @@ sense	1	dark
 group
 pos	adjective · noun
 sense	1	dark
+
+>曲	曲	qu3	simplified	1
+group
+pos	noun
+sense	1	tune
+sense	2	song
+mw	支 zhī
+
+>曲	曲	qu3	traditional	1
+group
+pos	noun
+sense	1	tune
+sense	2	song
+mw	支 zhī
+
+>替	替	ti4	simplified	1
+group
+pos	noun · verb · pronoun
+sense	1	to substitute for
+sense	2	to take the place of
+sense	3	to replace
+sense	4	for
+sense	5	on behalf of
+sense	6	to stand in for
+
+>替	替	ti4	traditional	1
+group
+pos	noun · verb · pronoun
+sense	1	to substitute for
+sense	2	to take the place of
+sense	3	to replace
+sense	4	for
+sense	5	on behalf of
+sense	6	to stand in for
 
 >杭	杭	hang2	simplified	1
 group
@@ -3940,6 +5644,16 @@ counterpart	梁
 group
 pos	noun
 tag	Variant of 梁 liáng: roof beam / beam (structure) / bridge
+
+>梯	梯	ti1	simplified	1
+group
+pos	noun
+sense	1	(bound form) ladder; stairs
+
+>梯	梯	ti1	traditional	1
+group
+pos	noun
+sense	1	(bound form) ladder; stairs
 
 >梳	梳	shu1	simplified	1
 group
@@ -4132,7 +5846,7 @@ group	泄瀉
 pos	verb · noun
 sense	1	(TCM) to have diarrhea
 group	洩瀉
-tag	Variant of 泄泻 xièxiè: (TCM) to have diarrhea
+tag	Variant of 泄泻 xièxiè: to have diarrhea (TCM)
 
 >泄泻	泄瀉	xie4 xie4	traditional	1
 counterpart	泄泻
@@ -4143,12 +5857,12 @@ sense	1	(TCM) to have diarrhea
 >泄泻	洩瀉	xie4 xie4	simplified	1
 counterpart	洩瀉
 group
-tag	Variant of 泄泻 xièxiè: (TCM) to have diarrhea
+tag	Variant of 泄泻 xièxiè: to have diarrhea (TCM)
 
 >泄泻	洩瀉	xie4 xie4	traditional	1
 counterpart	泄泻
 group
-tag	Variant of 泄瀉 xièxiè: (TCM) to have diarrhea
+tag	Variant of 泄瀉 xièxiè: to have diarrhea (TCM)
 
 >泈	泈	zhong1	simplified	1
 group
@@ -4221,6 +5935,32 @@ sense	1	to wash; to bathe
 sense	2	to develop (photographs)
 sense	3	to shuffle (cards etc)
 sense	4	to erase (a recording)
+
+>洸	洸	guang1	simplified	1
+group
+pos	noun
+sense	1	sparkling water
+
+>洸	洸	guang1	traditional	1
+group
+pos	noun
+sense	1	sparkling water
+
+>测	測	ce4	simplified	1
+counterpart	測
+group
+pos	verb
+sense	1	to survey
+sense	2	to measure
+sense	3	to conjecture
+
+>测	測	ce4	traditional	1
+counterpart	测
+group
+pos	verb
+sense	1	to survey
+sense	2	to measure
+sense	3	to conjecture
 
 >涂	塗	tu2	simplified	1
 counterpart	塗
@@ -4501,6 +6241,48 @@ group
 pos	noun
 sense	1	(bound form) ratio; rate; proportion
 
+>现在	現在	xian4 zai4	simplified	1
+counterpart	現在
+group
+pos	noun · verb
+sense	1	now; at present; currently
+
+>现在	現在	xian4 zai4	traditional	1
+counterpart	现在
+group
+pos	noun · verb
+sense	1	now; at present; currently
+
+>琴	琴	qin2	simplified	1
+group
+pos	noun
+sense	1	guqin 古琴 gǔqín (a type of zither)
+sense	2	musical instrument in general
+
+>琴	琴	qin2	simplified	2
+group	琴
+pos	noun
+sense	1	guqin 古琴 gǔqín (a type of zither)
+sense	2	musical instrument in general
+group	琹
+tag	Variant of 琴 qín: guqin or zither
+
+>琴	琴	qin2	traditional	1
+group
+pos	noun
+sense	1	guqin 古琴 gǔqín (a type of zither)
+sense	2	musical instrument in general
+
+>琴	琹	qin2	simplified	1
+counterpart	琹
+group
+tag	Variant of 琴 qín: guqin or zither
+
+>琴	琹	qin2	traditional	1
+counterpart	琴
+group
+tag	Variant of 琴 qín: guqin or zither
+
 >瓁	瓁	wo4	simplified	1
 group
 pos	noun
@@ -4510,6 +6292,16 @@ sense	1	uncarved jade
 group
 pos	noun
 sense	1	uncarved jade
+
+>畟	畟	ce4	simplified	1
+group
+pos	adjective
+sense	1	sharp
+
+>畟	畟	ce4	traditional	1
+group
+pos	adjective
+sense	1	sharp
 
 >略	略	lüe4	simplified	1
 group
@@ -4584,6 +6376,80 @@ counterpart	略称
 group
 pos	noun · verb
 sense	1	abbreviation
+
+>番	番	fan1	simplified	1
+group
+pos	adjective
+sense	1	(bound form) foreign (non-Chinese); barbarian
+sense	2	classifier for processes or actions that take time and effort
+sense	3	(classifier) a kind; a sort
+sense	4	(classifier) (used after the verb 翻 fān to indicate how many times a quantity doubles, as in 翻一番 fānyīfān "to double")
+
+>番	番	fan1	traditional	1
+group
+pos	adjective
+sense	1	(bound form) foreign (non-Chinese); barbarian
+sense	2	classifier for processes or actions that take time and effort
+sense	3	(classifier) a kind; a sort
+sense	4	(classifier) (used after the verb 翻 fān to indicate how many times a quantity doubles, as in 翻一番 fānyīfān "to double")
+
+>疑点	疑點	yi2 dian3	simplified	1
+counterpart	疑點
+group
+pos	noun
+sense	1	a doubtful point
+
+>疑点	疑點	yi2 dian3	traditional	1
+counterpart	疑点
+group
+pos	noun
+sense	1	a doubtful point
+
+>疟	瘧	nüe4	simplified	1
+counterpart	瘧
+group
+pos	noun
+sense	1	malaria
+
+>疟	瘧	nüe4	traditional	1
+counterpart	疟
+group
+pos	noun
+sense	1	malaria
+
+>疟疾	瘧疾	nüe4 ji2	simplified	1
+counterpart	瘧疾
+group
+pos	noun
+sense	1	malaria
+
+>疟疾	瘧疾	nüe4 ji2	traditional	1
+counterpart	疟疾
+group
+pos	noun
+sense	1	malaria
+
+>疟疾病	瘧疾病	nüe4 ji2 bing4	simplified	1
+counterpart	瘧疾病
+group
+sense	1	malaria
+
+>疟疾病	瘧疾病	nüe4 ji2 bing4	traditional	1
+counterpart	疟疾病
+group
+sense	1	malaria
+
+>疟蚊	瘧蚊	nüe4 wen2	simplified	1
+counterpart	瘧蚊
+group
+pos	noun
+sense	1	Anopheles (type of mosquito)
+
+>疟蚊	瘧蚊	nüe4 wen2	traditional	1
+counterpart	疟蚊
+group
+pos	noun
+sense	1	Anopheles (type of mosquito)
 
 >痜	痜	tu1	simplified	1
 group
@@ -4665,6 +6531,18 @@ counterpart	睨视
 group
 sense	1	to look askance
 
+>砮	砮	nu3	simplified	1
+group
+pos	noun
+sense	1	flint
+sense	2	(metonym) arrowhead
+
+>砮	砮	nu3	traditional	1
+group
+pos	noun
+sense	1	flint
+sense	2	(metonym) arrowhead
+
 >碥	碥	bian3	simplified	1
 group
 pos	noun
@@ -4704,6 +6582,26 @@ sense	1	you (used to address a deity)
 >祢	祢	ni3	traditional	1
 group
 sense	1	you (used to address a deity)
+
+>禄饵	祿餌	lu4 er3	simplified	1
+counterpart	祿餌
+group
+sense	1	official pay as bait (for talent)
+
+>禄饵	祿餌	lu4 er3	traditional	1
+counterpart	禄饵
+group
+sense	1	official pay as bait (for talent)
+
+>禔	禔	ti2	simplified	1
+group
+pos	noun
+sense	1	well-being
+
+>禔	禔	ti2	traditional	1
+group
+pos	noun
+sense	1	well-being
 
 >禢	禢	ta4	simplified	1
 group
@@ -4760,6 +6658,36 @@ sense	2	species
 sense	3	kind
 sense	4	type
 sense	5	classifier for types, kinds, sorts
+
+>秦	秦	qin2	simplified	1
+group
+tag	Surname Qin
+proper	1	Qin dynasty (221–207 BC) of the first emperor 秦始皇 QínShǐhuáng
+proper	2	short name for 陕西 Shǎnxī
+
+>秦	秦	qin2	traditional	1
+group
+tag	Surname Qin
+proper	1	Qin dynasty (221–207 BC) of the first emperor 秦始皇 QínShǐhuáng
+proper	2	short name for 陝西 Shǎnxī
+
+>移	移	yi2	simplified	1
+group
+pos	verb
+sense	1	to move
+sense	2	to shift
+sense	3	to change
+sense	4	to alter
+sense	5	to remove
+
+>移	移	yi2	traditional	1
+group
+pos	verb
+sense	1	to move
+sense	2	to shift
+sense	3	to change
+sense	4	to alter
+sense	5	to remove
 
 >稨	稨	bian3	simplified	1
 group
@@ -4843,6 +6771,26 @@ sense	7	to hold in check
 sense	8	to bend
 sense	9	classifier for litters and broods
 
+>笯	笯	nu2	simplified	1
+group
+sense	1	(literary) birdcage
+sense	2	(used in place names)
+
+>笯	笯	nu2	traditional	1
+group
+sense	1	(literary) birdcage
+sense	2	(used in place names)
+
+>笵	笵	fan4	simplified	1
+group
+pos	noun
+sense	1	bamboo mold
+
+>笵	笵	fan4	traditional	1
+group
+pos	noun
+sense	1	bamboo mold
+
 >筕	筕	hang2	simplified	1
 group
 sense	1	see 筕篖 hángtáng
@@ -4850,6 +6798,84 @@ sense	1	see 筕篖 hángtáng
 >筕	筕	hang2	traditional	1
 group
 sense	1	see 筕篖 hángtáng
+
+>策	策	ce4	simplified	1
+group
+pos	noun · verb
+tag	Surname Ce
+sense	1	policy
+sense	2	plan
+sense	3	scheme
+sense	4	bamboo slip for writing (old)
+sense	5	to whip (a horse)
+sense	6	to encourage
+sense	7	riding crop with sharp spines (old)
+sense	8	essay written for the imperial examinations (old)
+sense	9	upward horizontal stroke in calligraphy
+
+>策	策	ce4	simplified	3
+group	策
+pos	noun · verb
+tag	Surname Ce
+sense	1	policy
+sense	2	plan
+sense	3	scheme
+sense	4	bamboo slip for writing (old)
+sense	5	to whip (a horse)
+sense	6	to encourage
+sense	7	riding crop with sharp spines (old)
+sense	8	essay written for the imperial examinations (old)
+sense	9	upward horizontal stroke in calligraphy
+group	筞
+tag	Variant of 策 cè: policy / plan / scheme
+group	筴
+tag	Variant of 策 cè: policy / plan / scheme
+
+>策	策	ce4	traditional	1
+group
+pos	noun · verb
+tag	Surname Ce
+sense	1	policy
+sense	2	plan
+sense	3	scheme
+sense	4	bamboo slip for writing (old)
+sense	5	to whip (a horse)
+sense	6	to encourage
+sense	7	riding crop with sharp spines (old)
+sense	8	essay written for the imperial examinations (old)
+sense	9	upward horizontal stroke in calligraphy
+
+>策	筞	ce4	simplified	1
+counterpart	筞
+group
+tag	Variant of 策 cè: policy / plan / scheme
+
+>策	筞	ce4	traditional	1
+counterpart	策
+group
+tag	Variant of 策 cè: policy / plan / scheme
+
+>策	筴	ce4	simplified	1
+counterpart	筴
+group
+tag	Variant of 策 cè: policy / plan / scheme
+
+>策	筴	ce4	traditional	1
+counterpart	策
+group
+tag	Variant of 策 cè: policy / plan / scheme
+
+>策略	策略	ce4 lüe4	simplified	1
+group
+pos	noun · adjective
+sense	1	strategy; tactics
+sense	2	crafty; adroit
+
+>策略	策略	ce4 lüe4	traditional	1
+group
+pos	noun · adjective
+sense	1	strategy; tactics
+sense	2	crafty; adroit
 
 >筭	筭	suan4	simplified	1
 group
@@ -4904,6 +6930,24 @@ group
 tag	Variant of 匴 suǎn
 sense	1	ancient bamboo basket for food
 sense	2	bamboo container for hats
+
+>粮	糧	liang2	simplified	1
+counterpart	糧
+group
+pos	noun
+sense	1	grain
+sense	2	food
+sense	3	provisions
+sense	4	agricultural tax paid in grain
+
+>粮	糧	liang2	traditional	1
+counterpart	粮
+group
+pos	noun
+sense	1	grain
+sense	2	food
+sense	3	provisions
+sense	4	agricultural tax paid in grain
 
 >系	係	xi4	simplified	1
 counterpart	係
@@ -5125,6 +7169,16 @@ group
 pos	verb
 sense	1	to quilt
 
+>绿	綠	lu4	simplified	1
+counterpart	綠
+group
+sense	1	used in names
+
+>绿	綠	lu4	traditional	1
+counterpart	绿
+group
+sense	1	used in names
+
 >绿	綠	lü4	simplified	1
 counterpart	綠
 group
@@ -5186,6 +7240,44 @@ group
 pos	noun
 sense	1	clean, unadulterated food product
 sense	2	organic food
+
+>缇	緹	ti2	simplified	1
+counterpart	緹
+group
+pos	noun · adjective
+sense	1	orange-red silk
+sense	2	orange-red colored
+
+>缇	緹	ti2	traditional	1
+counterpart	缇
+group
+pos	noun · adjective
+sense	1	orange-red silk
+sense	2	orange-red colored
+
+>缩	縮	suo1	simplified	1
+counterpart	縮
+group
+pos	verb
+tag	Also pronounced sù
+sense	1	to withdraw
+sense	2	to pull back
+sense	3	to contract
+sense	4	to shrink
+sense	5	to reduce
+sense	6	abbreviation
+
+>缩	縮	suo1	traditional	1
+counterpart	缩
+group
+pos	verb
+tag	Also pronounced sù
+sense	1	to withdraw
+sense	2	to pull back
+sense	3	to contract
+sense	4	to shrink
+sense	5	to reduce
+sense	6	abbreviation
 
 >翻	翻	fan1	simplified	1
 group
@@ -5264,6 +7356,18 @@ group
 sense	1	to overturn
 sense	2	to turn upside down
 
+>聚	聚	ju4	simplified	1
+group
+pos	verb · numeral
+sense	1	to assemble; to gather (transitive or intransitive)
+sense	2	(chemistry) poly-
+
+>聚	聚	ju4	traditional	1
+group
+pos	verb · numeral
+sense	1	to assemble; to gather (transitive or intransitive)
+sense	2	(chemistry) poly-
+
 >肿	腫	zhong3	simplified	1
 counterpart	腫
 group
@@ -5279,6 +7383,24 @@ pos	adjective
 sense	1	to swell
 sense	2	swelling
 sense	3	swollen
+
+>胊	胊	qu2	simplified	1
+group
+pos	noun
+sense	1	yoke
+
+>胊	胊	qu2	traditional	1
+group
+pos	noun
+sense	1	yoke
+
+>胬	胬	nu3	simplified	1
+group
+sense	1	used in 胬肉 nǔròu
+
+>胬	胬	nu3	traditional	1
+group
+sense	1	used in 胬肉 nǔròu
 
 >腊	腊	xi1	simplified	1
 group
@@ -5409,6 +7531,16 @@ sense	1	good
 sense	2	very
 sense	3	very much
 
+>芳	芳	fang1	simplified	1
+group
+pos	adjective
+sense	1	fragrant
+
+>芳	芳	fang1	traditional	1
+group
+pos	adjective
+sense	1	fragrant
+
 >茜	茜	xi1	simplified	1
 group
 sense	1	used in the transliteration of people's names
@@ -5417,13 +7549,31 @@ sense	1	used in the transliteration of people's names
 group
 sense	1	used in the transliteration of people's names
 
->莎	莎	suo1	simplified	1
+>茦	茦	ce4	simplified	1
 group
-sense	1	used in 莎草 suōcǎo
+pos	noun · verb
+sense	1	pointed grass blade
+sense	2	to prick
 
->莎	莎	suo1	traditional	1
+>茦	茦	ce4	traditional	1
 group
-sense	1	used in 莎草 suōcǎo
+pos	noun · verb
+sense	1	pointed grass blade
+sense	2	to prick
+
+>荝	萴	ce4	simplified	1
+counterpart	萴
+group
+pos	noun
+tag	Taiwan pronunciation zé
+sense	1	plant genus Aconitum, aka monkshood or wolf's bane (used as poison and medicine)
+
+>荝	萴	ce4	traditional	1
+counterpart	荝
+group
+pos	noun
+tag	Taiwan pronunciation zé
+sense	1	plant genus Aconitum, aka monkshood or wolf's bane (used as poison and medicine)
 
 >菟	菟	tu4	simplified	1
 group
@@ -5501,6 +7651,94 @@ pos	noun
 sense	1	feudatory
 sense	2	vassal state
 
+>虏	虜	lu3	simplified	1
+counterpart	虜
+group
+pos	verb
+sense	1	prisoner of war
+sense	2	to capture
+sense	3	to take prisoner
+sense	4	(old) northern barbarian
+sense	5	slave
+
+>虏	虜	lu3	traditional	1
+counterpart	虏
+group
+pos	verb
+sense	1	prisoner of war
+sense	2	to capture
+sense	3	to take prisoner
+sense	4	(old) northern barbarian
+sense	5	slave
+
+>虐	虐	nüe4	simplified	1
+group
+pos	adjective
+sense	1	(bound form) brutal; oppressive; harsh
+sense	2	(literary) disaster; catastrophe
+
+>虐	虐	nüe4	traditional	1
+group
+pos	adjective
+sense	1	(bound form) brutal; oppressive; harsh
+sense	2	(literary) disaster; catastrophe
+
+>虐待	虐待	nüe4 dai4	simplified	1
+group
+pos	verb
+sense	1	to mistreat
+sense	2	to maltreat
+sense	3	to abuse
+sense	4	mistreatment
+sense	5	maltreatment
+
+>虐待	虐待	nüe4 dai4	traditional	1
+group
+pos	verb
+sense	1	to mistreat
+sense	2	to maltreat
+sense	3	to abuse
+sense	4	mistreatment
+sense	5	maltreatment
+
+>虐待狂	虐待狂	nüe4 dai4 kuang2	simplified	1
+group
+pos	noun
+sense	1	sadism
+sense	2	sadist
+
+>虐待狂	虐待狂	nüe4 dai4 kuang2	traditional	1
+group
+pos	noun
+sense	1	sadism
+sense	2	sadist
+
+>虐恋	虐戀	nüe4 lian4	simplified	1
+counterpart	虐戀
+group
+pos	noun
+sense	1	painful love affair
+sense	2	sadomasochism
+
+>虐恋	虐戀	nüe4 lian4	traditional	1
+counterpart	虐恋
+group
+pos	noun
+sense	1	painful love affair
+sense	2	sadomasochism
+
+>虐杀	虐殺	nüe4 sha1	simplified	1
+counterpart	虐殺
+group
+pos	verb
+sense	1	to kill (or assault) sadistically
+
+>虐杀	虐殺	nüe4 sha1	traditional	1
+counterpart	虐杀
+group
+pos	verb
+sense	1	to kill (or assault) sadistically
+
 >虑	慮	lü4	simplified	1
 counterpart	慮
 group
@@ -5516,6 +7754,16 @@ pos	noun
 sense	1	to think over
 sense	2	to consider
 sense	3	anxiety
+
+>蛆	蛆	qu1	simplified	1
+group
+pos	noun
+sense	1	maggot
+
+>蛆	蛆	qu1	traditional	1
+group
+pos	noun
+sense	1	maggot
 
 >蜽	蜽	liang3	simplified	1
 group
@@ -5634,6 +7882,18 @@ sense	1	women's undergarments
 group
 pos	noun
 sense	1	women's undergarments
+
+>衾	衾	qin1	simplified	1
+group
+pos	noun
+sense	1	coverlet
+sense	2	quilt
+
+>衾	衾	qin1	traditional	1
+group
+pos	noun
+sense	1	coverlet
+sense	2	quilt
 
 >袭	襲	xi2	simplified	1
 counterpart	襲
@@ -5783,6 +8043,16 @@ counterpart	西安电子科技大学
 group
 proper	1	Xidian University
 
+>西澳大利亚	西澳大利亞	xi1 ao4 da4 li4 ya4	simplified	1
+counterpart	西澳大利亞
+group
+proper	1	Western Australia, Australian state
+
+>西澳大利亚	西澳大利亞	xi1 ao4 da4 li4 ya4	traditional	1
+counterpart	西澳大利亚
+group
+proper	1	Western Australia, Australian state
+
 >西鹌鹑	西鵪鶉	xi1 an1 chun2	simplified	1
 counterpart	西鵪鶉
 group
@@ -5815,41 +8085,27 @@ sense	4	to interview
 sense	5	opinion
 sense	6	view
 
->见	見	xian4	simplified	1
-counterpart	見
-group
-pos	verb
-tag	Also written 现 xiàn
-sense	1	to appear
-
->见	見	xian4	traditional	1
-counterpart	见
-group
-pos	verb
-tag	Also written 現 xiàn
-sense	1	to appear
-
 >视	眎	shi4	simplified	1
 counterpart	眎
 group
-tag	Variant of 视 shì: (literary, or bound form) to look at
+tag	Variant of 视 shì: to look at (literary, or bound form)
 tag	Variant of 示 shì: to show / to reveal
 
 >视	眎	shi4	traditional	1
 counterpart	视
 group
-tag	Variant of 視 shì: (literary, or bound form) to look at
+tag	Variant of 視 shì: to look at (literary, or bound form)
 tag	Variant of 示 shì: to show / to reveal
 
 >视	眡	shi4	simplified	1
 counterpart	眡
 group
-tag	Old variant of 视 shì: (literary, or bound form) to look at
+tag	Old variant of 视 shì: to look at (literary, or bound form)
 
 >视	眡	shi4	traditional	1
 counterpart	视
 group
-tag	Old variant of 視 shì: (literary, or bound form) to look at
+tag	Old variant of 視 shì: to look at (literary, or bound form)
 
 >视	視	shi4	simplified	1
 counterpart	視
@@ -5862,10 +8118,10 @@ group	視
 pos	verb
 sense	1	(literary, or bound form) to look at
 group	眎
-tag	Variant of 视 shì: (literary, or bound form) to look at
+tag	Variant of 视 shì: to look at (literary, or bound form)
 tag	Variant of 示 shì: to show / to reveal
 group	眡
-tag	Old variant of 视 shì: (literary, or bound form) to look at
+tag	Old variant of 视 shì: to look at (literary, or bound form)
 
 >视	視	shi4	traditional	1
 counterpart	视
@@ -5898,18 +8154,6 @@ counterpart	觋
 group
 pos	noun
 sense	1	wizard
-
->解	解	xie4	simplified	1
-group
-tag	Surname Xie
-tag	Variant of 懈 xiè and 邂 xiè (old)
-sense	1	acrobatic display (esp. on horseback) (old)
-
->解	解	xie4	traditional	1
-group
-tag	Surname Xie
-tag	Variant of 懈 xiè and 邂 xiè (old)
-sense	1	acrobatic display (esp. on horseback) (old)
 
 >誓	誓	shi4	simplified	1
 group
@@ -6225,6 +8469,40 @@ pos	verb · noun
 sense	1	derogatory term
 sense	2	to refer to disparagingly (as)
 
+>距	距	ju4	simplified	1
+group
+pos	noun
+sense	1	to be at a distance of ... from; to be apart from
+sense	2	(bound form) distance
+sense	3	spur (on the leg of certain birds: gamecock, pheasant etc)
+
+>距	距	ju4	traditional	1
+group
+pos	noun
+sense	1	to be at a distance of ... from; to be apart from
+sense	2	(bound form) distance
+sense	3	spur (on the leg of certain birds: gamecock, pheasant etc)
+
+>路	路	lu4	simplified	1
+group
+pos	noun · measure word
+tag	Surname Lu
+sense	1	road (CL:条 tiáo)
+sense	2	journey
+sense	3	route
+sense	4	line (bus etc)
+sense	5	sort; kind
+
+>路	路	lu4	traditional	1
+group
+pos	noun · measure word
+tag	Surname Lu
+sense	1	road (CL:條 tiáo)
+sense	2	journey
+sense	3	route
+sense	4	line (bus etc)
+sense	5	sort; kind
+
 >踉	踉	liang4	simplified	1
 group
 pos	noun · verb
@@ -6252,6 +8530,50 @@ sense	2	to stamp
 sense	3	to step on
 sense	4	to press a pedal
 sense	5	to investigate on the spot
+
+>踢	踢	ti1	simplified	1
+group
+pos	verb
+sense	1	to kick
+sense	2	to play (e.g. soccer)
+sense	3	(slang) butch (in a lesbian relationship)
+
+>踢	踢	ti1	traditional	1
+group
+pos	verb
+sense	1	to kick
+sense	2	to play (e.g. soccer)
+sense	3	(slang) butch (in a lesbian relationship)
+
+>蹄	蹄	ti2	simplified	1
+group
+pos	noun
+sense	1	hoof
+sense	2	pig's trotters
+
+>蹄	蹄	ti2	simplified	2
+group	蹄
+pos	noun
+sense	1	hoof
+sense	2	pig's trotters
+group	蹏
+tag	Variant of 蹄 tí: hoof / pig's trotters
+
+>蹄	蹄	ti2	traditional	1
+group
+pos	noun
+sense	1	hoof
+sense	2	pig's trotters
+
+>蹄	蹏	ti2	simplified	1
+counterpart	蹏
+group
+tag	Variant of 蹄 tí: hoof / pig's trotters
+
+>蹄	蹏	ti2	traditional	1
+counterpart	蹄
+group
+tag	Variant of 蹄 tí: hoof / pig's trotters
 
 >辆	輛	liang4	simplified	1
 counterpart	輛
@@ -6320,6 +8642,30 @@ counterpart	返国
 group
 pos	verb
 sense	1	to return to one's country
+
+>返岗	返崗	fan3 gang3	simplified	1
+counterpart	返崗
+group
+pos	verb
+sense	1	to resume one's former position (after being laid off)
+sense	2	to return to work (after taking leave)
+
+>返岗	返崗	fan3 gang3	traditional	1
+counterpart	返岗
+group
+pos	verb
+sense	1	to resume one's former position (after being laid off)
+sense	2	to return to work (after taking leave)
+
+>返港	返港	fan3 gang3	simplified	1
+group
+pos	verb
+proper	1	to return to Hong Kong
+
+>返港	返港	fan3 gang3	traditional	1
+group
+pos	verb
+proper	1	to return to Hong Kong
 
 >逅	逅	hou4	simplified	1
 group
@@ -6390,6 +8736,18 @@ pos	noun
 sense	1	way
 sense	2	route
 sense	3	road
+
+>逛	逛	guang4	simplified	1
+group
+pos	verb
+sense	1	to stroll
+sense	2	to visit
+
+>逛	逛	guang4	traditional	1
+group
+pos	verb
+sense	1	to stroll
+sense	2	to visit
 
 >邪	衺	xie2	simplified	1
 counterpart	衺
@@ -6622,6 +8980,26 @@ sense	1	a (large) bell (CL:架 jià)
 sense	2	clock (CL:座 zuò)
 sense	3	amount of time; o'clock (CL:點 diǎn,分 fēn,秒 miǎo) (as in 三點鐘 sāndiǎnzhōng "three o'clock" or "three hours" or 五分鐘 wǔfēnzhōng "five minutes" etc)
 
+>钦	欽	qin1	simplified	1
+counterpart	欽
+group
+pos	verb · adjective
+tag	Surname Qin
+sense	1	to respect
+sense	2	to admire
+sense	3	to venerate
+sense	4	by the emperor himself
+
+>钦	欽	qin1	traditional	1
+counterpart	钦
+group
+pos	verb · adjective
+tag	Surname Qin
+sense	1	to respect
+sense	2	to admire
+sense	3	to venerate
+sense	4	by the emperor himself
+
 >铝	鋁	lü3	simplified	1
 counterpart	鋁
 group
@@ -6647,7 +9025,7 @@ pos	verb · noun
 sense	1	to lock; to lock up
 sense	2	a lock (CL:把 bǎ)
 group	鎻
-tag	Old variant of 锁 suǒ: to lock; to lock up / a lock (CL:把)
+tag	Old variant of 锁 suǒ: to lock; to lock up / a lock
 
 >锁	鎖	suo3	traditional	1
 counterpart	锁
@@ -6659,12 +9037,12 @@ sense	2	a lock (CL:把 bǎ)
 >锁	鎻	suo3	simplified	1
 counterpart	鎻
 group
-tag	Old variant of 锁 suǒ: to lock; to lock up / a lock (CL:把)
+tag	Old variant of 锁 suǒ: to lock; to lock up / a lock
 
 >锁	鎻	suo3	traditional	1
 counterpart	锁
 group
-tag	Old variant of 鎖 suǒ: to lock; to lock up / a lock (CL:把)
+tag	Old variant of 鎖 suǒ: to lock; to lock up / a lock
 
 >锊	鋝	lüe4	simplified	1
 counterpart	鋝
@@ -6778,6 +9156,16 @@ sense	1	idle
 sense	2	unoccupied
 sense	3	leisure
 
+>闲在	閑在	xian2 zai5	simplified	1
+counterpart	閑在
+group
+sense	1	at leisure
+
+>闲在	閑在	xian2 zai5	traditional	1
+counterpart	闲在
+group
+sense	1	at leisure
+
 >间	間	jian1	simplified	1
 counterpart	間
 group
@@ -6799,6 +9187,36 @@ sense	3	within a definite time or space
 sense	4	room
 sense	5	section of a room or lateral space between two pairs of pillars
 sense	6	classifier for rooms
+
+>防	防	fang2	simplified	1
+group
+pos	verb · noun
+sense	1	to protect
+sense	2	to defend
+sense	3	to guard against
+sense	4	to prevent
+
+>防	防	fang2	traditional	1
+group
+pos	verb · noun
+sense	1	to protect
+sense	2	to defend
+sense	3	to guard against
+sense	4	to prevent
+
+>陆	陸	lu4	simplified	1
+counterpart	陸
+group
+pos	noun
+tag	Surname Lu
+sense	1	(bound form) land (as opposed to the sea)
+
+>陆	陸	lu4	traditional	1
+counterpart	陆
+group
+pos	noun
+tag	Surname Lu
+sense	1	(bound form) land (as opposed to the sea)
 
 >限	限	xian4	simplified	1
 group
@@ -6890,6 +9308,32 @@ sense	1	Sui-Tang (premodern ethnic group)
 group
 sense	1	Sui-Tang (premodern ethnic group)
 
+>露	露	lu4	simplified	1
+group
+pos	verb
+tag	Surname Lu
+sense	1	dew
+sense	2	syrup
+sense	3	nectar
+sense	4	outdoors (not under cover)
+sense	5	to show
+sense	6	to reveal
+sense	7	to betray
+sense	8	to expose
+
+>露	露	lu4	traditional	1
+group
+pos	verb
+tag	Surname Lu
+sense	1	dew
+sense	2	syrup
+sense	3	nectar
+sense	4	outdoors (not under cover)
+sense	5	to show
+sense	6	to reveal
+sense	7	to betray
+sense	8	to expose
+
 >靓	靚	liang4	simplified	1
 counterpart	靚
 group
@@ -6935,16 +9379,6 @@ counterpart	鞋
 group
 tag	Variant of 鞋 xié: shoe
 
->页	頁	xie2	simplified	1
-counterpart	頁
-group
-sense	1	head
-
->页	頁	xie2	traditional	1
-counterpart	页
-group
-sense	1	head
-
 >颃	頏	hang2	simplified	1
 counterpart	頏
 group
@@ -6956,6 +9390,34 @@ counterpart	颃
 group
 pos	verb
 sense	1	fly down
+
+>题	題	ti2	simplified	1
+counterpart	題
+group
+pos	noun · measure word · verb
+tag	Surname Ti
+sense	1	topic
+sense	2	problem for discussion
+sense	3	exam question
+sense	4	subject
+sense	5	to inscribe
+sense	6	to mention
+mw	个 gè
+mw	道 dào
+
+>题	題	ti2	traditional	1
+counterpart	题
+group
+pos	noun · measure word · verb
+tag	Surname Ti
+sense	1	topic
+sense	2	problem for discussion
+sense	3	exam question
+sense	4	subject
+sense	5	to inscribe
+sense	6	to mention
+mw	個 gè
+mw	道 dào
 
 >饭	飯	fan4	simplified	1
 counterpart	飯
@@ -7039,6 +9501,30 @@ pos	noun
 sense	1	donkey
 mw	頭 tóu
 
+>驹	駒	ju1	simplified	1
+counterpart	駒
+group
+pos	noun
+sense	1	colt
+
+>驹	駒	ju1	traditional	1
+counterpart	驹
+group
+pos	noun
+sense	1	colt
+
+>驽	駑	nu2	simplified	1
+counterpart	駑
+group
+pos	noun · adjective
+sense	1	(literary) inferior horse
+
+>驽	駑	nu2	traditional	1
+counterpart	驽
+group
+pos	noun · adjective
+sense	1	(literary) inferior horse
+
 >魉	魎	liang3	simplified	1
 counterpart	魎
 group
@@ -7050,6 +9536,50 @@ counterpart	魉
 group
 pos	noun
 sense	1	used in 魍魎 wǎngliǎng
+
+>鲁	魯	lu3	simplified	1
+counterpart	魯
+group
+pos	adjective
+tag	Surname Lu
+sense	1	(bound form) crass
+sense	2	stupid
+sense	3	rude
+sense	4	(used to represent the sounds of "ru", "lu" etc in loanwords)
+proper	5	Lu, an ancient state of China 鲁国 Lǔguó
+proper	6	short name for Shandong 山东 Shāndōng
+
+>鲁	魯	lu3	traditional	1
+counterpart	鲁
+group
+pos	adjective
+tag	Surname Lu
+sense	1	(bound form) crass
+sense	2	stupid
+sense	3	rude
+sense	4	(used to represent the sounds of "ru", "lu" etc in loanwords)
+proper	5	Lu, an ancient state of China 魯國 Lǔguó
+proper	6	short name for Shandong 山東 Shāndōng
+
+>鲁尔区	魯爾區	lu3 er3 qu1	simplified	1
+counterpart	魯爾區
+group
+proper	1	the Ruhr, region in Germany
+
+>鲁尔区	魯爾區	lu3 er3 qu1	traditional	1
+counterpart	鲁尔区
+group
+proper	1	the Ruhr, region in Germany
+
+>鲁尔河	魯爾河	lu3 er3 he2	simplified	1
+counterpart	魯爾河
+group
+proper	1	Ruhr River, a tributary of the Rhine in Germany
+
+>鲁尔河	魯爾河	lu3 er3 he2	traditional	1
+counterpart	鲁尔河
+group
+proper	1	Ruhr River, a tributary of the Rhine in Germany
 
 >鲎	鱟	hou4	simplified	1
 counterpart	鱟
@@ -7164,6 +9694,26 @@ sense	1	to cry (of birds, animals and insects)
 sense	2	to make a sound
 sense	3	to voice (one's gratitude, grievance etc)
 
+>鹿	鹿	lu4	simplified	1
+group
+pos	noun
+sense	1	deer
+
+>鹿	鹿	lu4	traditional	1
+group
+pos	noun
+sense	1	deer
+
+>鹿儿岛	鹿兒島	lu4 er2 dao3	simplified	1
+counterpart	鹿兒島
+group
+proper	1	Kagoshima, Japanese island prefecture off the south coast of Kyushu
+
+>鹿儿岛	鹿兒島	lu4 er2 dao3	traditional	1
+counterpart	鹿儿岛
+group
+proper	1	Kagoshima, Japanese island prefecture off the south coast of Kyushu
+
 >鿭	鉨	ni3	simplified	1
 counterpart	鉨
 group
@@ -7188,10 +9738,10 @@ sense	1	used in 𩵚魠魚 tǔtuōyú
 counterpart	𩵚魠魚
 group
 pos	noun
-tag	Variant of 土𱇏鱼 tǔtuōyú: (Tw) Spanish mackerel
+tag	Variant of 土𱇏鱼 tǔtuōyú: Spanish mackerel (Tw)
 
 >𬶂𱇏鱼	𩵚魠魚	tu3 tuo1 yu2	traditional	1
 counterpart	𬶂𱇏鱼
 group
 pos	noun
-tag	Variant of 土魠魚 tǔtuōyú: (Tw) Spanish mackerel
+tag	Variant of 土魠魚 tǔtuōyú: Spanish mackerel (Tw)

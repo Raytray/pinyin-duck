@@ -24,7 +24,7 @@ const COFFEE_WORDS = [
   { pinyin: 'wǒ', hanzi: '我', gloss: 'I; me; my' },
   { pinyin: 'xiǎng', hanzi: '想', gloss: 'to think (about)' },
   { pinyin: 'hē', hanzi: '喝', gloss: 'to drink' },
-  { pinyin: 'kā fēi', hanzi: '咖啡', gloss: 'coffee' },
+  { pinyin: 'kā fēi', hanzi: '咖啡', gloss: 'coffee (loanword)' },
 ];
 
 const sentenceRow = (page: Page) => candidateItems(page).nth(0);
@@ -188,7 +188,7 @@ test.describe('a long input', () => {
   });
 });
 
-const HE_ALTERNATIVES = ['和', '喝', '河', '合', '吓', '呵', '何', '核', '贺'];
+const HE_ALTERNATIVES = ['和', '喝', '河', '合', '呵', '何', '核', '贺', '盒'];
 
 /** Opens the menu of word `n` (from 0) of the highlighted sentence with Shift+→. */
 async function openWordMenu(page: Page, n: number) {

@@ -41,6 +41,42 @@ describe('LazyPinyinSearchEngine', () => {
     }
   });
 
+  it('offers nothing for a query with no letters', () => {
+    // Its toneless form is empty, which as a prefix would match the whole dictionary.
+    const { engine } = engineWith();
+    for (const query of ["'", '’', "''", '-', '1', '3\'', '?', '你']) {
+      const result = engine.search(query);
+      expect(result.candidates, query).toEqual([]);
+      expect(result.total, query).toBe(0);
+    }
+  });
+
+  it('drops words whose syllables run across a typed boundary', () => {
+    const { engine } = engineWith([
+      ['先', '先', 'xian1', 'first', 90000, 1],
+      ['西安', '西安', 'xi1 an1', "Xi'an", 40000, 0],
+      ['西', '西', 'xi1', 'west', 60000, 1],
+    ]);
+
+    expect(hanziOf(engine.search('xian'))).toEqual(['先', '西安']);
+    for (const query of ["xi'an", 'xi an', 'xi-an', "xi'a"]) {
+      expect(hanziOf(engine.search(query)), query).not.toContain('先');
+      expect(hanziOf(engine.search(query))[0], query).toBe('西安');
+    }
+  });
+
+  it('offers every leading run of syllables, longest first', () => {
+    const { engine } = engineWith([
+      ['我', '我', 'wo3', 'I', 90000, 1],
+      ['我们', '我們', 'wo3 men5', 'we', 80000, 1],
+      ['我们的', '我們的', 'wo3 men5 de5', 'our', 5000, 0],
+    ]);
+
+    const result = engine.search('womendejia', { exactOnly: true });
+    expect(hanziOf(result)).toEqual(['我们的', '我们', '我']);
+    expect(result.candidates.map((c) => c.remainingPinyin)).toEqual(['jia', 'dejia', 'mendejia']);
+  });
+
   it('ranks an exact multi-character match above a more frequent partial match', () => {
     // The headline ranking rule: 你 must not bury 你好 for the query "nihao".
     const { engine } = engineWith();
@@ -106,6 +142,24 @@ describe('LazyPinyinSearchEngine', () => {
     expect(hanziOf(result)).toContain('霓虹燈');
     // The simplified form is still what identifies the candidate.
     expect(result.candidates[0].simplified).toBe('霓虹灯');
+  });
+
+  it('cuts every page out of the same ranking, whatever the page size', () => {
+    // A page is selected without sorting every match, so check it against the full sort.
+    const many: DictionaryRow[] = Array.from({ length: 200 }, (_, i) => {
+      const hanzi = String.fromCodePoint(0x4e00 + i);
+      // Repeating frequencies and levels, so ties reach the later keys of the order.
+      return [hanzi, hanzi, `ni${(i % 4) + 1}`, 'x', ((i * 37) % 11) * 5000, i % 8];
+    });
+    const { engine } = engineWith([...rows, ...many]);
+    const all = hanziOf(engine.search('ni', { limit: Infinity }));
+
+    expect(all.length).toBeGreaterThan(200);
+    for (const [limit, offset] of [[0, 0], [1, 0], [5, 0], [5, 5], [7, 130], [50, all.length - 3]]) {
+      const page = engine.search('ni', { limit, offset });
+      expect(hanziOf(page)).toEqual(all.slice(offset, offset + limit));
+      expect(page.total).toBe(all.length);
+    }
   });
 
   describe('a simplified form shared by several headwords', () => {

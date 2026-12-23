@@ -28,7 +28,7 @@
  * can be pinned by tests; `scripts/build-rime-dict.ts` supplies the file sink.
  */
 
-import { pinyinNumbersToMarks, type StoredEntry } from '@pinyinduck/core';
+import { glossInScript, pinyinNumbersToMarks, type StoredEntry } from '@pinyinduck/core';
 
 /** Which of CC-CEDICT's two forms a dictionary emits as candidate text. */
 export type RimeScript = 'simplified' | 'traditional';
@@ -195,8 +195,8 @@ export function rimeToneMarks(entry: StoredEntry): string {
  * is the candidate's own code, spelled out. Building it correctly anyway is the point: the
  * file is the artifact, and the artifact should be right even where the consumer is not.
  */
-export function rimeComment(entry: StoredEntry): string {
-  const gloss = sanitizeField(entry.shortGloss);
+export function rimeComment(entry: StoredEntry, script: RimeScript): string {
+  const gloss = sanitizeField(glossInScript(entry.shortGloss, script));
   if (!gloss) return '';
   const marks = rimeToneMarks(entry);
   return marks ? `${marks} · ${gloss}` : gloss;
@@ -264,7 +264,7 @@ export function rowsForCode(items: CodeEntry[], script: RimeScript): RimeCodeRow
       continue;
     }
     seen.add(key);
-    rows.push({ text, code, comment: rimeComment(entry), weight: rimeWeight(entry) });
+    rows.push({ text, code, comment: rimeComment(entry, script), weight: rimeWeight(entry) });
   }
 
   return { rows, duplicates };

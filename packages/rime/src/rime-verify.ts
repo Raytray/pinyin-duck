@@ -155,7 +155,7 @@ export const SMOKE_CASES: SmokeCase[] = [
   {
     query: 'nihao',
     schema: SCHEMA_IDS.simplified,
-    expect: ['你好', '你', '呢', '泥', '尼'],
+    expect: ['你好', '你', '泥', '尼', '妮'],
     why: 'a two-syllable code with the delimiter omitted, which is how a learner types it; ' +
       'the full word 你好 outranks the single-syllable candidates that share its first syllable; ' +
       'it is also the control for the sentence filter, showing an exact word is not dropped',

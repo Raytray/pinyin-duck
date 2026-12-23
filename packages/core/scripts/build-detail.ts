@@ -42,7 +42,7 @@ export function isCommonLine(line: RawCedictLine): boolean {
  * (95後, B超, 珍·奧斯汀). Punctuation and spaces end it, so the words around it stay text.
  */
 const WORD_CHAR = String.raw`[^\s|\[\](){}<>,;:.!?"'/\-、。，；：！？（）《》〈〉「」『』【】〔〕…]`;
-const HANZI_WORD = String.raw`${WORD_CHAR}*\p{Script=Han}${WORD_CHAR}*`;
+export const HANZI_WORD = String.raw`${WORD_CHAR}*\p{Script=Han}${WORD_CHAR}*`;
 
 /**
  * A cross-reference: `trad|simp[pinyin]`, `hanzi[pinyin]`, `trad|simp`, or a reading alone,

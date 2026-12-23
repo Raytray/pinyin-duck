@@ -22,6 +22,16 @@ class RankingTest {
     private val astralSingleCharacter = String(Character.toChars(0x2C90A))
 
     @Test
+    fun aPairInAGlossShowsTheSideOfTheActiveScript() {
+        val gloss = "see 廣州市|广州市 and 卡拉OK|卡拉OK"
+        assertEquals("see 广州市 and 卡拉OK", glossInScript(gloss, ScriptType.SIMPLIFIED))
+        assertEquals("see 廣州市 and 卡拉OK", glossInScript(gloss, ScriptType.TRADITIONAL))
+        assertEquals("as in 以...为例", glossInScript("as in 以...為例|以...为例", ScriptType.SIMPLIFIED))
+        assertEquals("see 廣州市…", glossInScript("see 廣州市|广州市…", ScriptType.TRADITIONAL))
+        assertEquals("after 對… etc", glossInScript("after 對…|对… etc", ScriptType.TRADITIONAL))
+    }
+
+    @Test
     fun countsCharactersRatherThanUtf16Units() {
         assertEquals(1, countCharacters("是"))
         assertEquals(2, countCharacters("你好"))
@@ -173,9 +183,10 @@ class RankingTest {
         // same Hanzi, so the word wins and the sentence is not counted.
         val engine = engine(row("zhongguo", "中国", 58468), row("ren", "人", 83359), row("zhongguoren", "中国人", 0))
         val result = engine.search("zhongguoren")
-        assertEquals(listOf("中国人"), result.candidates.map { it.hanzi })
+        // 中国 is offered too, as a word the query starts with.
+        assertEquals(listOf("中国人", "中国"), result.candidates.map { it.hanzi })
         assertTrue(result.candidates.all { it.words == null })
-        assertEquals(1, result.total)
+        assertEquals(2, result.total)
     }
 
     /** What an HSK level adds to [scoreEntry] over the same word with no level. */

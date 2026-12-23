@@ -66,6 +66,40 @@ export const EXTRA_QUERIES: readonly string[] = [
   'fanguo',
   // 書 Shū and 書 shū are one entry, glossed from the common line.
   'shu1',
+  // No letters, so nothing is offered.
+  "'",
+  '3',
+  // lue and nue are lüe and nüe, and j, q, x and y take u typed as v (#131). lu, nu and lv
+  // pin that their lists stay as they were, and luer and nuer stay lu + er and nu + er.
+  'lue',
+  'nue',
+  'jv',
+  'qv',
+  'celue',
+  'nuedai',
+  'qinlue',
+  "lu'e",
+  'lu',
+  'nu',
+  'lv',
+  'luer',
+  'nuer',
+  'woxianglue',
+  // A typed boundary rules out words that run across it (#130): no 先 for xi'an.
+  'xian',
+  'xi an',
+  "xi'anren",
+  'xi an ren',
+  "xi'",
+  "xi'a",
+  "fang'an",
+  'fan gan',
+  // The leading words of an input longer than any word (#137).
+  'womenj',
+  'womenjintian',
+  'xihuanchi',
+  'xianzaiwo',
+  'zhongguorenmen',
 ];
 
 /**
@@ -73,8 +107,7 @@ export const EXTRA_QUERIES: readonly string[] = [
  * script with the bigram table loaded. `first` is the first candidate's Hanzi; `words` is
  * how a Sentence candidate there breaks down, absent when the first candidate is a word.
  * `remaining` is the pinyin a partial sentence leaves to compose; `below` lists candidates
- * that must be offered and rank under the first one, and `belowIfOffered` ones that must
- * rank under it when offered at all.
+ * that must be offered and rank under the first one.
  */
 export interface SentenceCase {
   readonly query: string;
@@ -82,7 +115,6 @@ export interface SentenceCase {
   readonly words?: readonly string[];
   readonly remaining?: string;
   readonly below?: readonly string[];
-  readonly belowIfOffered?: readonly string[];
   /** Why the case is here. */
   readonly pins: string;
 }
@@ -115,9 +147,7 @@ export const SENTENCE_CASES: readonly SentenceCase[] = [
     query: 'xiexieni',
     first: '谢谢你',
     words: ['谢谢', '你'],
-    // 谢谢 covers two of the three syllables, and prefix words are only ever the first
-    // syllable's, so the engine does not offer it here today.
-    belowIfOffered: ['谢谢'],
+    below: ['谢谢'],
     pins: 'a sentence beats a prefix word (谢谢你 is not an entry)',
   },
   { query: 'zhongguoren', first: '中国人', pins: 'dedupe: the entry wins, no 中国 + 人' },
@@ -260,6 +290,11 @@ export const ALTERNATIVES_CASES: readonly AlternativesCase[] = [
 export const BOTH_SCRIPT_QUERIES: readonly string[] = [
   // 後 and 后 share 后 hòu: one candidate in simplified script, one each in traditional.
   'hou4',
+  // Glosses that name another word, `traditional|simplified`, so each script shows its own
+  // form (#134).
+  'guangzhou',
+  'yidianr',
+  'tijian',
 ];
 
 const SCRIPTS: readonly ScriptType[] = ['simplified', 'traditional'];

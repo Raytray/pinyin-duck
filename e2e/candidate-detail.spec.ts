@@ -286,7 +286,7 @@ test.describe('loading the detail file', () => {
     await editor(page).press('Tab');
     await expect(detail(page).getByRole('button', { name: 'Use 猫' })).toBeVisible();
     await expect(detail(page).locator('.detail-reading')).toHaveText('māo');
-    await expect(detail(page).locator('.detail-gloss')).toContainText('cat (CL:隻|只)');
+    await expect(detail(page).locator('.detail-gloss')).toContainText('cat / to hide oneself (dialect)');
     await expect(detail(page)).toContainText('Loading details…');
     await expect(senses(page)).toHaveCount(0);
 
@@ -314,7 +314,7 @@ test.describe('loading the detail file', () => {
 
     await editor(page).press('Tab');
     await expect(detail(page)).toContainText("Couldn't load details");
-    await expect(detail(page).locator('.detail-gloss')).toContainText('cat (CL:隻|只)');
+    await expect(detail(page).locator('.detail-gloss')).toContainText('cat / to hide oneself (dialect)');
     await expect(detail(page).getByRole('button')).toHaveText(['猫']);
     await expect(detail(page)).not.toContainText('Loading details…');
 
@@ -340,7 +340,7 @@ test.describe('loading the detail file', () => {
     await editor(page).press('Tab');
 
     await expect(detail(page)).toContainText("Couldn't load details");
-    await expect(detail(page).locator('.detail-gloss')).toContainText('cat (CL:隻|只)');
+    await expect(detail(page).locator('.detail-gloss')).toContainText('cat / to hide oneself (dialect)');
     await expect(senses(page)).toHaveCount(0);
   });
 
@@ -352,7 +352,7 @@ test.describe('loading the detail file', () => {
     await editor(page).press('Tab');
 
     await expect(detail(page)).toContainText("Couldn't load details");
-    await expect(detail(page).locator('.detail-gloss')).toContainText('cat (CL:隻|只)');
+    await expect(detail(page).locator('.detail-gloss')).toContainText('cat / to hide oneself (dialect)');
   });
 });
 

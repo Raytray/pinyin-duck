@@ -41,7 +41,7 @@ import * as path from 'path';
 import { pathToFileURL } from 'url';
 import * as zlib from 'zlib';
 import { pinyinNumbersToMarks, cleanPinyin, normalizePinyin } from '../src/parser/pinyin.js';
-import { formatGloss } from '../src/dictionary/gloss.js';
+import { formatGloss, truncateGloss } from '../src/dictionary/gloss.js';
 import { DictionaryRow } from '../src/data/dictionary-codec.js';
 import { buildBTree, sortStoredEntries, storedEntryFromRow } from '../src/data/btree-builder.js';
 import { BUILD_ID_OFFSET } from '../src/data/btree-codec.js';
@@ -50,6 +50,8 @@ import { SOURCES, type PinnedSource, type VendoredSource } from './sources.js';
 import { detailRecords, entrySenseDefinitions, isCommonLine } from './build-detail.js';
 import { partOfSpeechSources } from './part-of-speech.js';
 import { attachHskLevels, parseHskLevels, type HskAttachment } from './hsk-attach.js';
+import { RARE_READING_FACTOR, rareReadings } from './rare-readings.js';
+import { onlyCrossReferences, resolvedGloss, targetIndex, type TargetIndex } from './cross-references.js';
 
 const PACKAGE_DIR = path.resolve(__dirname, '..');
 export const CACHE_DIR = path.join(PACKAGE_DIR, '.cache');
@@ -326,9 +328,17 @@ export function entrySenses(entry: DictionaryEntry): string[] {
   return entrySenseDefinitions(entry).map((sense) => sense.definition);
 }
 
-/** The short gloss of a single entry, from its gloss line. */
-export function entryGloss(entry: DictionaryEntry): string {
-  return formatGloss(glossLine(entry).definitions);
+/**
+ * The short gloss of a single entry, from its gloss line. A line that only points elsewhere
+ * takes the meaning of the word it points to, found in `targets` (`resolvedGloss`).
+ */
+export function entryGloss(entry: DictionaryEntry, targets: TargetIndex): string {
+  const resolved = resolvedGloss(entry, targets, glossLine);
+  // A gloss line with no meaning of its own (measure words only, say) leaves it to the others.
+  return (
+    resolved ??
+    (formatGloss(glossLine(entry).definitions) || formatGloss(entry.lines.flatMap((line) => line.definitions)))
+  );
 }
 
 /**
@@ -344,18 +354,24 @@ export function orderHeadwords(entries: DictionaryEntry[]): DictionaryEntry[] {
  * The short gloss of a candidate standing for several headwords: the first sense of each,
  * in headword order, within the usual length limit ("back / empress").
  *
+ * A sense that shows nothing (only measure words in parentheses, say) passes to the next one.
+ *
  * A headword with no sense of its own (a variant-only one, say) has no first sense to give,
  * so it is left out: 是 shì is not glossed "to be / variant of 是" because of 昰. When only
  * one headword is left, the candidate takes that headword's own short gloss, as it would if
- * it stood alone; when none is, the first headword's.
+ * it stood alone; when none is, the first headword's that shows anything.
  */
-export function joinedGloss(ordered: DictionaryEntry[]): string {
-  const withSenses = ordered
-    .map((entry) => ({ entry, first: entrySenses(entry)[0] }))
+export function joinedGloss(ordered: DictionaryEntry[], targets: TargetIndex): string {
+  // Each sense is cleaned on its own, so the note of one is not moved past the next.
+  const senseful = ordered
+    .map((entry) => ({ entry, first: entrySenses(entry).map((sense) => formatGloss([sense], Infinity)).find(Boolean) }))
     .filter((item): item is { entry: DictionaryEntry; first: string } => item.first !== undefined);
-  if (withSenses.length === 0) return entryGloss(ordered[0]);
-  if (withSenses.length === 1) return entryGloss(withSenses[0].entry);
-  return formatGloss([withSenses.map((item) => formatGloss([item.first], Infinity)).join(' / ')]);
+  // A headword that only points elsewhere adds nothing beside one with a meaning.
+  const meaningful = senseful.filter((item) => !onlyCrossReferences(entrySenses(item.entry)));
+  const withSenses = meaningful.length > 0 ? meaningful : senseful;
+  if (withSenses.length === 0) return ordered.map((entry) => entryGloss(entry, targets)).find(Boolean) ?? '';
+  if (withSenses.length === 1) return entryGloss(withSenses[0].entry, targets);
+  return truncateGloss(withSenses.map((item) => item.first).join(' / '));
 }
 
 /**
@@ -395,6 +411,8 @@ export function joinCorpora(
   stats: BuildStats;
   baseWordCost: number;
   hsk: HskAttachment;
+  /** The entries a cross-reference may name, for `entryGloss`. */
+  targets: TargetIndex;
 } {
   const frequencies = parseFrequencyList(frequencyContent);
   const entries = collectEntries(cedictContent);
@@ -411,6 +429,9 @@ export function joinCorpora(
   const groups = groupHeadwords(entries);
   const { levels: hskLevels, report: hsk } = attachHskLevels(groups, parseHskLevels(hskContent));
 
+  const rare = rareReadings(groups, hskLevels);
+  const targets = targetIndex(entries);
+
   const rows: DictionaryRow[] = [];
   let withFrequency = 0;
   let withHsk = 0;
@@ -421,8 +442,9 @@ export function joinCorpora(
     // Frequency is keyed by simplified form and HSK level by the group, so a group shares both.
     const frequency = normalizeFrequency(frequencies.get(simplified) ?? 0, corpusMax);
     const hskLevel = hskLevels.get(key) ?? 0;
+    // A surname-only or rarer reading keeps a tenth, not a hundredth when it is both.
     const ranked = (members: DictionaryEntry[]) =>
-      members.every(isSurnameEntry) ? Math.round(frequency * 0.1) : frequency;
+      rare.has(key) || members.every(isSurnameEntry) ? Math.round(frequency * RARE_READING_FACTOR) : frequency;
 
     if (frequency > 0) withFrequency++;
     if (hskLevel > 0) withHsk++;
@@ -430,7 +452,7 @@ export function joinCorpora(
 
     if (group.length === 1) {
       const [entry] = group;
-      rows.push([simplified, entry.traditional, pinyinNumbers, entryGloss(entry), ranked(group), hskLevel, [entry.id]]);
+      rows.push([simplified, entry.traditional, pinyinNumbers, entryGloss(entry, targets), ranked(group), hskLevel, [entry.id]]);
       continue;
     }
 
@@ -439,7 +461,7 @@ export function joinCorpora(
       simplified,
       ordered[0].traditional,
       pinyinNumbers,
-      joinedGloss(ordered),
+      joinedGloss(ordered, targets),
       ranked(group),
       hskLevel,
       ordered.map((entry) => entry.id),
@@ -450,7 +472,7 @@ export function joinCorpora(
         simplified,
         entry.traditional,
         pinyinNumbers,
-        entryGloss(entry),
+        entryGloss(entry, targets),
         ranked([entry]),
         hskLevel,
         [entry.id],
@@ -475,6 +497,7 @@ export function joinCorpora(
     entries,
     baseWordCost: baseWordCost(corpusTotal, corpusMax),
     hsk,
+    targets,
     stats: {
       cedictLines,
       entries: entries.length,
@@ -568,7 +591,7 @@ async function build(
     readPinned(SOURCES.handedict, useCache),
   ]);
 
-  const { rows, entries, stats, hsk, baseWordCost: wordCost } = joinCorpora(cedictContent, frequencyContent, hskContent);
+  const { rows, entries, targets, stats, hsk, baseWordCost: wordCost } = joinCorpora(cedictContent, frequencyContent, hskContent);
 
   console.log(
     `\n  corpus  ${parseFrequencyList(frequencyContent).size} frequency entries, ` +
@@ -582,7 +605,7 @@ async function build(
   const { bytes, buildId } = encodeDictionary(rows, wordCost);
   const partOfSpeechOf = partOfSpeechSources(wiktionaryContent, handeDictContent);
   const partOfSpeechCounts = { Wiktionary: 0, HanDeDict: 0 };
-  const records = detailRecords(entries, entryGloss, (entry) => {
+  const records = detailRecords(entries, (entry) => entryGloss(entry, targets), (entry) => {
     const found = partOfSpeechOf(entry);
     if (!found) return [];
     partOfSpeechCounts[found.source]++;

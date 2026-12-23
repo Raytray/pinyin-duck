@@ -69,3 +69,10 @@ describe('carryFixedWords: the Fixed words that last after the composition chang
     expect(carryFixedWords([kafeiOnKa], "wo3xiang3he1ka'fe")).toEqual([endAt(13)]);
   });
 });
+
+describe('carryFixedWords with a spelling read from the typed text', () => {
+  it('holds a word fixed on lüe typed as lue', () => {
+    const lve: FixedWord = { span: { start: 0, end: 3 }, word: { simplified: '略', traditional: '略', pinyinNumbers: 'lüe4' } };
+    expect(carryFixedWords([lve], 'luewei')).toEqual([lve]);
+  });
+});

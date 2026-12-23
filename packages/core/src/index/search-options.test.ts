@@ -93,15 +93,14 @@ describe('option defaults', () => {
     expect(result.segments).toEqual(['ni', 'hao']);
   });
 
-  it('searches on the cleaned query when the input has no segmentable syllables', () => {
-    // A query made only of separators cleans to an empty prefix, so there is no
-    // first syllable to fall back on. The search must still run rather than throw.
+  it('offers nothing for a query made only of separators', () => {
+    // It cleans to an empty prefix, which would match every entry.
     const engine = engineOf([row({ simplified: '啊', pinyinNumbers: 'a5' })]);
 
     const result = engine.search("'");
     expect(result.segments).toEqual([]);
     expect(result.query).toBe("'");
-    expect(result.candidates.map((c) => c.hanzi)).toEqual(['啊']);
+    expect(result.candidates).toEqual([]);
   });
 });
 

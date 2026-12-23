@@ -10,7 +10,7 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest';
 import * as fs from 'fs';
 import * as os from 'os';
 import * as path from 'path';
-import { buildBTree } from '@pinyinduck/core';
+import { buildBTree } from '@pinyinduck/core/build';
 import {
   DICT_NAMES,
   DICT_VERSION,

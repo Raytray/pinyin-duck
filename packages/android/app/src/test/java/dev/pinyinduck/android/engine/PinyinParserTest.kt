@@ -59,6 +59,39 @@ class PinyinParserTest {
     }
 
     @Test
+    fun lueAndNueAreReadWithTheUmlaut() {
+        assertEquals("lüe", cleanQuery("lue"))
+        assertEquals("nüe", cleanQuery("nue4"))
+        assertEquals("celüeshang", cleanQuery("celueshang"))
+        assertEquals("lüeren", cleanQuery("lueren"))
+        assertEquals(listOf("qin", "lüe"), segmentPinyin("qinlue"))
+    }
+
+    @Test
+    fun luAndNuStayBeforeASyllableStartingWithE() {
+        for (query in listOf("luer", "nuer", "luen", "lueng", "luei", "nuerhachi")) {
+            assertEquals(query, cleanQuery(query))
+        }
+        assertEquals("lue", cleanQuery("lu'e"))
+        assertEquals(listOf("lu", "e"), segmentPinyin("lu'e"))
+    }
+
+    @Test
+    fun vAfterJQXAndYIsU() {
+        assertEquals("juquxuyu", cleanQuery("jvqvxvyv"))
+        assertEquals(listOf("juan"), segmentPinyin("jvan"))
+    }
+
+    @Test
+    fun cleaningAReadingTwiceChangesNothing() {
+        // 卡尔斯鲁厄, ka3 er3 si1 lu3 e4: lu then e, not lüe.
+        val key = cleanPinyin("ka3 er3 si1 lu3 e4")
+        assertEquals("kaersilue", key)
+        assertEquals(key, cleanPinyin(key))
+        assertEquals("lue jü", normalizePinyin("lue jv"))
+    }
+
+    @Test
     fun umlautSpellingsAreNormalised() {
         assertEquals("lü", cleanPinyin("lv"))
         assertEquals("lü", cleanPinyin("lu:"))

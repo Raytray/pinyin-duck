@@ -42,6 +42,87 @@ class PinyinDuckOptionsTest {
     }
 
     @Test
+    fun aQueryWithNoLettersReturnsNothing() {
+        // Its toneless form is empty, which as a prefix would match the whole dictionary.
+        for (query in listOf("'", "’", "''", "-", "1", "3'", "?", "你")) {
+            val result = engine().search(query)
+            assertEquals(query, emptyList<Candidate>(), result.candidates)
+            assertEquals(query, 0, result.total)
+        }
+    }
+
+    @Test
+    fun aTypedBoundaryDropsWordsThatRunAcrossIt() {
+        for (query in listOf("xi'an", "xi an", "xi-an", "xi'anren")) {
+            val hanzi =
+                engine()
+                    .search(query, SearchOptions(limit = 100))
+                    .candidates
+                    .map { it.hanzi }
+            if (query != "xi'anren") assertEquals(query, "西安", hanzi.first())
+            assertTrue(query, "先" !in hanzi)
+        }
+        // A boundary at the end of the query, short of the end of a longer key.
+        val trailing =
+            engine()
+                .search("xi'", SearchOptions(limit = 100))
+                .candidates
+                .map { it.hanzi }
+        assertTrue("先" !in trailing)
+        assertEquals(
+            "先",
+            engine()
+                .search("xian")
+                .candidates
+                .first()
+                .hanzi,
+        )
+    }
+
+    @Test
+    fun theLeftoverKeepsWhatWasTyped() {
+        val cases =
+            listOf(
+                Triple("wolu'e", "我", "lu'e"),
+                Triple("xi'anxi'an", "西安", "xi'an"),
+                Triple("wo3hao3", "我", "hao3"),
+                Triple("wo lu'e", "我", "lu'e"),
+                // The dictionary's spelling of ü, which the sentence card shows ("then ü").
+                Triple("wov", "我", "ü"),
+            )
+        for ((query, word, rest) in cases) {
+            val candidate =
+                engine()
+                    .search(query, SearchOptions(limit = 100))
+                    .candidates
+                    .first { it.hanzi == word }
+            assertEquals(query, rest, candidate.remainingPinyin)
+        }
+
+        val sentence =
+            engine()
+                .search("woxianghekafeiq'q")
+                .candidates
+                .first { it.words != null }
+        assertEquals("q'q", sentence.remainingPinyin)
+        val partial =
+            engine()
+                .search("woxianghekafeiv")
+                .candidates
+                .first { it.words != null }
+        assertEquals("ü", partial.remainingPinyin)
+    }
+
+    @Test
+    fun aBoundaryTypedAtTheEndStopsTheWordMenuCompletingAcrossIt() {
+        fun hanzi(query: String) = engine().alternativesForSpan(query, Span(0, 2)).map { it.hanzi }
+
+        assertTrue("先" in hanzi("xi"))
+        assertTrue("先" !in hanzi("xi'"))
+        assertTrue("西安" in hanzi("xi'"))
+    }
+
+    @Test
     fun pagingReturnsDisjointSlicesOfTheSameList() {
         val options = SearchOptions(limit = 5)
         val first = engine().search("zhongguo", options)

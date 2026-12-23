@@ -172,6 +172,18 @@ class PinyinDuckSessionTest {
     }
 
     @Test
+    fun theFirstWordOfALongerInputCanBePickedAndLeavesTheRestComposing() {
+        // #137: only the first syllable's characters were offered beside the sentence.
+        type("womenjintian")
+        session.moveSelection(session.candidates.indexOfFirst { it.hanzi == "我们" })
+        session.space()
+
+        assertEquals("我们jintian", editor.text)
+        assertEquals("jintian", session.buffer)
+        assertTrue(session.isComposing)
+    }
+
+    @Test
     fun spaceCommitsAWholeSentenceCandidate() {
         // #30: a full sentence ranks first, and Space commits all of it.
         type("woxianghekafei")

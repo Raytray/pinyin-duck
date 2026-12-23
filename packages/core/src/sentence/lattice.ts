@@ -14,13 +14,13 @@
  */
 
 import type { Span } from '../types.js';
-import { VALID_PINYIN_SYLLABLES, syllableToneEnds, tonelessLetter } from '../parser/pinyin.js';
+import { VALID_PINYIN_SYLLABLES, syllableToneEnds, tonelessLetter, typedPinyin } from '../parser/pinyin.js';
 
 /** The longest syllable (`zhuang`, `chuang`, `shuang`). */
 const MAX_SYLLABLE = 6;
 
 export interface QueryBoundaries {
-  /** The query without tones or separators, as `cleanPinyin` gives it. */
+  /** The query without tones or separators, as `cleanQuery` gives it. */
   toneless: string;
   /** `nodes[i]`: offset `i` is a syllable boundary on some valid split. Length n + 1. */
   nodes: boolean[];
@@ -36,10 +36,10 @@ export interface QueryBoundaries {
 
 /**
  * Finds the syllable boundaries of `query` (lowercased, trimmed). Offsets line up with
- * `cleanPinyin(query)` and with `parseToneFilter(query)`.
+ * `cleanQuery(query)` and with `parseToneFilter(query)`.
  */
 export function queryBoundaries(query: string): QueryBoundaries {
-  const normalized = query.toLowerCase().replace(/u:/g, 'ü').replace(/v/g, 'ü');
+  const normalized = typedPinyin(query);
   let toneless = '';
   // forced[i]: something other than a letter (a tone digit, an apostrophe, a space) was
   // typed at offset i, so no syllable may run across it.

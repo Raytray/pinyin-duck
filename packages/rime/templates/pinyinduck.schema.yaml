@@ -89,10 +89,12 @@ speller:
   delimiter: " '"
   algebra:
     # The generated dictionary spells ü the standard way (lü4, nüe4); this is what lets
-    # a user type it as v. The `derive` rule that rewrites ju/qu/xu/yu to jü/qü/xü is
-    # deliberately absent: CC-CEDICT spells those with a plain u, so rewriting them
-    # would make the most common syllables untypeable.
+    # a user type it as v. CC-CEDICT spells ü after j, q, x and y with a plain u, so those
+    # codes keep the u and `derive` adds the v spelling (jv for ju) beside it.
     - xlit/ü/v/
+    # lue and nue for lüe and nüe: no other syllable is spelled that way.
+    - derive/^([nl])ve$/$1ue/
+    - derive/^([jqxy])u/$1v/
     # Typo tolerance, inlined from rime-luna-pinyin's pinyin.yaml so this schema does
     # not depend on that package being installed alongside it.
     - derive/un$/uen/correction

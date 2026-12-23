@@ -50,8 +50,9 @@ const TONE_MARKS: Record<string, [string, string, string, string, string]> = {
 };
 
 /**
- * Normalizes pinyin text by converting umlaut variants (u: or v) to standard ü,
- * collapsing internal whitespace and removing stray punctuation.
+ * Normalizes pinyin text: ü's other spellings (`u:`, `v`) become ü, and whitespace is
+ * collapsed and trimmed. Readings, keys and typed text all go through it, and running it
+ * twice changes nothing.
  */
 export function normalizePinyin(input: string): string {
   return input
@@ -63,10 +64,27 @@ export function normalizePinyin(input: string): string {
 }
 
 /**
+ * `normalizePinyin` for text the learner typed, which also reads what they may leave off:
+ *
+ * - j, q, x and y are only ever followed by ü, which pinyin writes `u`: `jv` is `ju`.
+ * - `lue` and `nue` are `lüe` and `nüe`, as no syllable is spelled without the dots. A final
+ *   r, n or ng, or an i, means `lu` or `nu` before a syllable starting with e instead (`luer`,
+ *   鲁尔). A boundary typed between them does too (`lu'e`).
+ *
+ * Only for typed text: a reading or key may hold `lu` then `e` with nothing between (卡尔斯鲁厄).
+ * No rule changes the number of letters, so offsets still line up with what was typed.
+ */
+export function typedPinyin(query: string): string {
+  return normalizePinyin(query)
+    .replace(/([jqxy])ü/g, '$1u')
+    .replace(/([nl])ue(?!i|[nr](?![aeiouü]))/g, '$1üe');
+}
+
+/**
  * Converts a single numbered syllable (e.g. "hao3", "lü4", "lv4") into marked pinyin (e.g. "hǎo", "lǜ").
  */
 export function toneNumberToMark(syllable: string): string {
-  const normalized = syllable.trim().toLowerCase().replace(/u:/g, 'ü').replace(/v/g, 'ü');
+  const normalized = normalizePinyin(syllable);
   const match = normalized.match(/^([a-z\u00FC\u01D7-\u01DC]+)([1-5]?)$/);
   if (!match) return syllable;
 
@@ -127,7 +145,7 @@ export function pinyinNumbersToMarks(pinyinWithNumbers: string): string {
  * - Mixed spaces and numbers: "ni3 hao3" -> ["ni3", "hao3"]
  */
 export function segmentPinyin(input: string): string[] {
-  const cleaned = input.toLowerCase().replace(/u:/g, 'ü').replace(/v/g, 'ü').trim();
+  const cleaned = typedPinyin(input);
   if (!cleaned) return [];
 
   // If input contains explicit separators (spaces or apostrophes), split by them first
@@ -217,13 +235,11 @@ const TONE_CHAR_MAP: Record<string, string> = {
 };
 
 /**
- * Strips tone numbers, diacritics, and apostrophes to get a clean toneless pinyin string.
+ * Strips tone numbers, diacritics, and apostrophes to get a clean toneless pinyin string,
+ * a reading's search key. For typed text use `cleanQuery`.
  */
 export function cleanPinyin(pinyin: string): string {
-  let normalized = pinyin
-    .toLowerCase()
-    .replace(/u:/g, 'ü')
-    .replace(/v/g, 'ü');
+  let normalized = normalizePinyin(pinyin);
 
   for (const [char, replacement] of Object.entries(TONE_CHAR_MAP)) {
     if (normalized.includes(char)) {
@@ -236,6 +252,11 @@ export function cleanPinyin(pinyin: string): string {
     .replace(/[^a-z\u00FC]/g, '');
 }
 
+
+/** The toneless search key of typed text: `cleanPinyin` of `typedPinyin`. */
+export function cleanQuery(query: string): string {
+  return cleanPinyin(typedPinyin(query));
+}
 
 /**
  * A tone typed in a query, anchored where its syllable ends.
@@ -258,12 +279,27 @@ export function tonelessLetter(char: string): string | null {
 }
 
 /**
+ * What was typed in `query` after its first `letters` toneless pinyin letters, an offset in
+ * `cleanQuery(query)`. Apostrophes and tone digits survive, so the rest reads as it did:
+ * `wolu'e` leaves `lu'e`, not `lue`. Any of them right before the next letter go with what
+ * came before: a tone digit belongs to the syllable it ends, and a separator has nothing left
+ * to separate.
+ */
+export function pinyinAfter(query: string, letters: number): string {
+  let seen = 0;
+  for (let i = 0; i < query.length; i++) {
+    if (tonelessLetter(query[i]) !== null && ++seen > letters) return query.slice(i);
+  }
+  return '';
+}
+
+/**
  * Reads the tone digits (1-5) typed in a query, each anchored at the toneless offset
- * where it was typed. Offsets line up with `cleanPinyin(query)`, which is the key the
+ * where it was typed. Offsets line up with `cleanQuery(query)`, which is the key the
  * engines search on. Digits outside 1-5 are not tones and are ignored.
  */
 export function parseToneFilter(query: string): ToneConstraint[] {
-  const normalized = query.toLowerCase().replace(/u:/g, 'ü').replace(/v/g, 'ü');
+  const normalized = typedPinyin(query);
   const constraints: ToneConstraint[] = [];
   let offset = 0;
   for (const char of normalized) {
@@ -283,14 +319,25 @@ export function parseToneFilter(query: string): ToneConstraint[] {
  * pinyin letters (CC-CEDICT's `·` and `,`) are not syllables and are skipped.
  */
 export function syllableToneEnds(pinyinNumbers: string): ToneConstraint[] {
+  // One pass, as a search runs this on every row it scans once a boundary or tone is typed.
   const ends: ToneConstraint[] = [];
   let offset = 0;
-  for (const token of pinyinNumbers.split(/[\s'’-]+/)) {
-    const letters = cleanPinyin(token).length;
-    if (letters === 0) continue;
-    offset += letters;
-    const digit = token.match(/([1-5])$/);
-    ends.push({ offset, tone: digit ? Number(digit[1]) : 0 });
+  let letters = false;
+  let tone = 0;
+  for (let i = 0; i <= pinyinNumbers.length; i++) {
+    const char = i < pinyinNumbers.length ? pinyinNumbers[i] : ' ';
+    if (char === ' ' || char === "'" || char === '’' || char === '-') {
+      if (letters) ends.push({ offset, tone });
+      letters = false;
+      tone = 0;
+    } else if ((char >= 'a' && char <= 'z') || (char >= 'A' && char <= 'Z') || char === 'ü' || char === 'Ü') {
+      offset++;
+      letters = true;
+      tone = 0;
+    } else {
+      // Only a digit that closes the syllable is its tone.
+      tone = char >= '1' && char <= '5' ? Number(char) : 0;
+    }
   }
   return ends;
 }

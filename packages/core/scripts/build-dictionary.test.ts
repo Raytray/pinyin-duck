@@ -1,3 +1,4 @@
+import { glossInScript } from '../src/dictionary/script-pairs.js';
 import { describe, it, expect } from 'vitest';
 import {
   parseCedictLine,
@@ -212,6 +213,103 @@ describe('joinCorpora', () => {
     const dupe = ['中 中 [zhong1] /middle/', '中 中 [Zhong1] /middle/'].join('\n');
     const { stats } = joinCorpora(dupe, '', '');
     expect(stats.merged).toBe(1);
+  });
+
+  describe('readings rarer than their frequency says (#133)', () => {
+    /** The stored frequency of each reading, by its pinyin. */
+    const frequencies = (cedict: string, words: string, hsk = '') =>
+      Object.fromEntries(joinCorpora(cedict, words, hsk).rows.map((row) => [row[2], row[4]]));
+
+    it('discounts a reading with no HSK level when a sibling has one', () => {
+      const cedict = '行 行 [hang2] /row/\n行 行 [heng2] /see 道行[dao4 heng2]/\n行 行 [xing2] /to walk/';
+      expect(frequencies(cedict, '行 1000\n', '行\txíng\t1\n')).toEqual({ hang2: 10000, heng2: 10000, xing2: 100000 });
+    });
+
+    it('discounts a reading that only points elsewhere when a sibling has a meaning', () => {
+      const cedict = '参 参 [can1] /to take part/\n参 参 [cen1] /used in 參差|参差[cen1 ci1]/';
+      expect(frequencies(cedict, '参 1000\n')).toEqual({ can1: 100000, cen1: 10000 });
+    });
+
+    it('leaves a word with one reading alone, even a cross-reference', () => {
+      expect(frequencies('西安 西安 [Xi1 an1] /see 西安市[Xi1 an1 Shi4]/', '西安 1000\n')).toEqual({ 'xi1 an1': 100000 });
+    });
+
+    it('leaves readings alone when none has a level or a meaning to prefer', () => {
+      const cedict = '长 长 [chang2] /long/\n长 长 [zhang3] /chief/';
+      expect(frequencies(cedict, '长 1000\n')).toEqual({ chang2: 100000, zhang3: 100000 });
+    });
+
+    it('exempts the readings checked by hand', () => {
+      const cedict = '假 假 [jia3] /fake/\n假 假 [jia4] /vacation/';
+      expect(frequencies(cedict, '假 1000\n', '假\tjiǎ\t2\n')).toEqual({ jia3: 100000, jia4: 100000 });
+    });
+  });
+
+  describe('glosses that only point elsewhere (#134)', () => {
+    /** The short gloss of each row, by its traditional form. */
+    const glosses = (...lines: string[]) =>
+      Object.fromEntries(joinCorpora(lines.join('\n'), '', '').rows.map((row) => [row[1], row[3]]));
+
+    it('borrows the meaning of the word referred to', () => {
+      const rows = glosses(
+        '西安 西安 [Xi1 an1] /see 西安市[Xi1 an1 Shi4]/',
+        "西安市 西安市 [Xi1 an1 Shi4] /Xi'an, capital of Shaanxi/",
+        '一點兒 一点儿 [yi1 dian3 r5] /erhua variant of 一點|一点[yi1 dian3]/',
+        '一點 一点 [yi1 dian3] /a bit/'
+      );
+      expect(rows['西安']).toBe("Xi'an, capital of Shaanxi (= 西安市)");
+      expect(rows['一點兒']).toBe('a bit (= 一點|一点)');
+    });
+
+    it('finds a target whose reading CC-CEDICT spaces out', () => {
+      const rows = glosses('女孩兒 女孩儿 [nu:3 hai2 r5] /erhua form of 女孩[nu : 3 hai2]/', '女孩 女孩 [nu:3 hai2] /girl/');
+      expect(rows['女孩兒']).toBe('girl (= 女孩)');
+    });
+
+    it('measures the word referred to as one script shows it', () => {
+      const rows = glosses(
+        '甲 甲 [jia3] /see 龍龍龍龍龍龍龍龍|龙龙龙龙龙龙龙龙[long2 long2 long2 long2 long2 long2 long2 long2]/',
+        `龍龍龍龍龍龍龍龍 龙龙龙龙龙龙龙龙 [long2 long2 long2 long2 long2 long2 long2 long2] /${'long '.repeat(30)}/`
+      );
+      const shown = glossInScript(rows['甲'], 'simplified');
+      expect(shown.length).toBeGreaterThan(60);
+      expect(shown.length).toBeLessThanOrEqual(65);
+    });
+
+    it('says which word a "used in" character belongs to', () => {
+      const rows = glosses('躊 踌 [chou2] /used in 躊躇|踌躇[chou2 chu2]/', '躊躇 踌躇 [chou2 chu2] /to hesitate/');
+      expect(rows['躊']).toBe('to hesitate (in 躊躇|踌躇)');
+    });
+
+    it('leaves the reference when the target is missing or only points elsewhere itself', () => {
+      const rows = glosses(
+        '甲 甲 [jia3] /see 乙[yi3]/',
+        '乙 乙 [yi3] /see 丙[bing3]/',
+        '丁 丁 [ding1] /variant of 無[wu2]/'
+      );
+      expect(rows['甲']).toBe('see 乙');
+      expect(rows['乙']).toBe('see 丙');
+      expect(rows['丁']).toBe('variant of 無');
+    });
+
+    it('cuts the borrowed meaning to leave room for the word referred to', () => {
+      const rows = glosses('甲 甲 [jia3] /see 乙[yi3]/', `乙 乙 [yi3] /${'long '.repeat(30)}/`);
+      expect(rows['甲'].length).toBeLessThanOrEqual(65);
+      expect(rows['甲']).toMatch(/^long .*… \(= 乙\)$/);
+    });
+  });
+
+  describe('a joined gloss with a sense that shows nothing', () => {
+    const gloss = (...lines: string[]) => joinCorpora(lines.join('\n'), '', '').rows.map((row) => row[3]);
+
+    it('takes that headword\'s next sense', () => {
+      expect(gloss('後 后 [hou4] /(CL:個|个[ge4])/back/', '后 后 [hou4] /empress/')).toContain('back / empress');
+    });
+
+    it('is not empty when the first headword shows nothing and no other has a sense', () => {
+      // The joined row comes first; the rows after it are each headword's own.
+      expect(gloss('後 后 [hou4] /CL:個|个[ge4]/', '后 后 [hou4] /variant of 後[hou4]/')[0]).toBe('variant of 後');
+    });
   });
 
   it('reduces frequency by 10x for surname entries', () => {

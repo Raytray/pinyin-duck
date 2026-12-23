@@ -65,11 +65,7 @@ private const val APOSTROPHE_VOWELS = "aeoāáǎàēéěèōóǒò"
 /** The marked form of one syllable, or null when the token is not a pinyin syllable. */
 private fun markSyllable(token: String): String? {
     val match = CEDICT_SYLLABLE.matchEntire(token) ?: return null
-    val letters =
-        match.groupValues[1]
-            .lowercase()
-            .replace("u:", "ü")
-            .replace('v', 'ü')
+    val letters = normalizePinyin(match.groupValues[1])
     if (letters != "r" && letters !in VALID_PINYIN_SYLLABLES) return null
     val marked = toneNumberToMark(letters + match.groupValues[2])
     return if (Character.getType(token.codePointAt(0)) == Character.UPPERCASE_LETTER.toInt()) {
@@ -127,7 +123,10 @@ private fun RichText.render(script: ScriptType): String =
         }
     }
 
-private fun DetailTag.render(script: ScriptType): String = "${kind.label} ${text.render(script)}" + (gloss?.let { ": $it" } ?: "")
+private fun DetailTag.render(script: ScriptType): String {
+    val glossed = gloss?.let { ": ${glossInScript(it, script)}" }.orEmpty()
+    return "${kind.label} ${text.render(script)}$glossed"
+}
 
 private fun DetailRecord.render(
     script: ScriptType,

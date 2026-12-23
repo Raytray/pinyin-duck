@@ -37,7 +37,7 @@ private const val MAX_SYLLABLE = 6
  * [cleanPinyin] and [parseToneFilter] of the same query.
  */
 internal fun queryBoundaries(query: String): QueryBoundaries {
-    val normalized = query.lowercase().replace("u:", "ü").replace('v', 'ü')
+    val normalized = typedPinyin(query)
     val builder = StringBuilder(normalized.length)
     // forced[i]: something other than a letter was typed at offset i, so no syllable may run
     // across it. Sized for the raw query and trimmed to n + 1 below.
@@ -98,7 +98,8 @@ internal fun spansForced(
     forced: BooleanArray,
 ): Boolean {
     var ends: List<ToneConstraint>? = null
-    for (k in start + 1 until end) {
+    // A word may run past the end of the query, where nothing was typed.
+    for (k in start + 1 until minOf(end, forced.size)) {
         if (!forced[k]) continue
         val known = ends ?: syllableToneEnds(pinyinNumbers).also { ends = it }
         if (known.none { it.offset == k - start }) return false

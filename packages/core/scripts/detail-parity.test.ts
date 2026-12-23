@@ -7,10 +7,10 @@ import { LazyPinyinSearchEngine } from '../src/index/lazy-search';
 import { DetailFile, encodeDetailFile, type DetailRecord } from '../src/detail/detail-codec';
 
 function fixture(lines: string[], edit: (records: DetailRecord[]) => void = () => {}) {
-  const { rows, entries } = joinCorpora(lines.join('\n'), '', '');
+  const { rows, entries, targets } = joinCorpora(lines.join('\n'), '', '');
   const { bytes, buildId } = encodeDictionary(rows);
   const dictionary = BTreeDictionary.open(bytes);
-  const records = detailRecords(entries, entryGloss);
+  const records = detailRecords(entries, (entry) => entryGloss(entry, targets));
   edit(records);
   return {
     engine: new LazyPinyinSearchEngine(dictionary),

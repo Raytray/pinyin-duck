@@ -129,6 +129,36 @@ internal fun hanziIn(
     script: ScriptType,
 ): String = if (script == ScriptType.TRADITIONAL) entry.traditional else entry.simplified
 
+/**
+ * One form of a word in a gloss: Hanzi with whatever is written against it (卡拉OK, 珍·奧斯汀),
+ * ended by spaces, ASCII punctuation (bar the "..." of 以...為例) and Chinese brackets.
+ * (`FORM_CHAR` leaves "…" out; `PART` lets it back in.)
+ */
+private const val FORM_CHAR = "[^\\s|!-/:-@\\[-`{-~（）「」《》『』【】〔〕。；：…]"
+private const val PART = "(?:$FORM_CHAR|\\.\\.\\.|…)"
+private const val FORM = "$PART*\\p{script=Han}$PART*"
+
+/** A `traditional|simplified` pair in a gloss. */
+private val SCRIPT_PAIR = Regex("($FORM)\\|($FORM)")
+
+/** [gloss] with each pair written in [script]. `glossInScript` in `script-pairs.ts`. */
+internal fun glossInScript(
+    gloss: String,
+    script: ScriptType,
+): String {
+    // Most glosses name no other word; skip the pattern for them.
+    if ('|' !in gloss) return gloss
+    return SCRIPT_PAIR.replace(gloss) {
+        val (traditional, simplified) = it.destructured
+        when {
+            script != ScriptType.TRADITIONAL -> simplified
+            // The "…" of a cut-off gloss ends up on the second form; keep it.
+            simplified.endsWith('…') && !traditional.endsWith('…') -> "$traditional…"
+            else -> traditional
+        }
+    }
+}
+
 /** Projects a ranked entry into the candidate the UI renders. */
 fun entryToCandidate(
     entry: ScorableEntry,
@@ -138,11 +168,13 @@ fun entryToCandidate(
     script: ScriptType,
     tonelessQuery: String,
     entryIds: List<Int> = emptyList(),
+    query: String = tonelessQuery,
 ): Candidate {
     val hanzi = if (script == ScriptType.TRADITIONAL) traditional else entry.simplified
     val remainingPinyin =
+        // Cut from what was typed, which has the same letters as the toneless query.
         if (tonelessQuery.startsWith(entry.pinyinClean)) {
-            tonelessQuery.substring(entry.pinyinClean.length)
+            pinyinAfter(query, entry.pinyinClean.length)
         } else {
             ""
         }
@@ -154,7 +186,7 @@ fun entryToCandidate(
         traditional = traditional,
         pinyinMarks = pinyinMarks,
         pinyinNumbers = entry.pinyinNumbers,
-        shortGloss = shortGloss,
+        shortGloss = glossInScript(shortGloss, script),
         frequency = entry.frequency,
         matchedPinyin = entry.pinyinClean,
         remainingPinyin = remainingPinyin,

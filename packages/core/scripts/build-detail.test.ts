@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
-import { collectEntries, entryGloss } from './build-dictionary';
+import { collectEntries, entryGloss, type DictionaryEntry } from './build-dictionary';
+import { targetIndex } from './cross-references';
 import { detailRecords } from './build-detail';
 import type { DetailRecord } from '../src/detail/detail-codec';
 
@@ -8,9 +9,16 @@ function recordOf(...lines: string[]): DetailRecord {
   return recordsOf(...lines)[0];
 }
 
+/** The short glosses the build gives `entries`, as `build` passes them to `detailRecords`. */
+function glossOf(entries: DictionaryEntry[]) {
+  const targets = targetIndex(entries);
+  return (entry: DictionaryEntry) => entryGloss(entry, targets);
+}
+
 /** The records of the entries the lines form, indexed by entry id (file order here). */
 function recordsOf(...lines: string[]): DetailRecord[] {
-  return detailRecords(collectEntries(lines.join('\n')), entryGloss);
+  const entries = collectEntries(lines.join('\n'));
+  return detailRecords(entries, glossOf(entries));
 }
 
 describe('detailRecords', () => {
@@ -193,7 +201,7 @@ describe('detailRecords', () => {
 
   it('fills the part-of-speech field of each entry from the lookup', () => {
     const entries = collectEntries('後 后 [hou4] /back/\n后 后 [hou4] /empress/\n書 书 [shu1] /book/');
-    const records = detailRecords(entries, entryGloss, (entry) =>
+    const records = detailRecords(entries, glossOf(entries), (entry) =>
       entry.traditional === '後' ? ['noun', 'adverb'] : entry.traditional === '書' ? ['noun'] : []
     );
 

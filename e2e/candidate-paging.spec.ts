@@ -17,7 +17,7 @@ import {
 // the popup always reports 10 pages at the app's page size of 5, and page two holds
 // the sixth-ranked reading rather than the only remaining one.
 const TA_PAGE_ONE = ['他', '她', '它', 'TA', '塔'];
-const TA_PAGE_TWO = ['踏', '塌', '祂', '嗒', '拓'];
+const TA_PAGE_TWO = ['踏', '塌', '祂', '拓', '嗒'];
 
 test.beforeEach(async ({ page }) => {
   await gotoApp(page);
@@ -140,9 +140,9 @@ test('commits a partial match and keeps the leftover pinyin buffered', async ({ 
     // 你 stands for both 你 and 妳 in simplified script, so its gloss joins the first sense
     // of each (ADR 0001).
     'you (informal, as opposed to courteous 您) / you (Note: In Taiwan…',
-    'dense wool fabric (used for coats and jackets)',
     'mud / clay / paste',
     'Buddhist nun / (often used in phonetic spellings)',
+    'girl / phonetic "ni" (in female names)',
   ]);
 
   await editor(page).press('2');

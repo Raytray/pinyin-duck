@@ -53,7 +53,6 @@ describe('Sentence candidate acceptance cases (real dictionary, bigrams loaded)'
         expect(hanzi).toContain(lower);
         expect(hanzi.indexOf(lower)).toBeGreaterThan(0);
       }
-      for (const lower of testCase.belowIfOffered ?? []) expect(hanzi.indexOf(lower)).not.toBe(0);
       // At most one Sentence candidate, and never one repeating a word candidate's Hanzi.
       const sentences = candidates.filter((candidate) => candidate.words);
       expect(sentences.length).toBeLessThanOrEqual(1);

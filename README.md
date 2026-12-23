@@ -42,8 +42,9 @@ hit. [Bug reports](CONTRIBUTING.md#reporting-bugs) are welcome.
 - The web app downloads the whole dictionary once, gzipped and at a content-hashed URL,
   showing progress while it loads. Search and commits are then synchronous.
 - `packages/core` ships TypeScript source, not build output: its `package.json` `exports`
-  point at `src/index.ts`. Web and Rime both depend on it as `@pinyinduck/core` and import
-  only that package name, so `tsc`, Vite, Vitest and `tsx` all read core's source directly
+  point at `src/index.ts`, and at `src/build.ts` for `@pinyinduck/core/build`, which holds
+  the encoders. Web and Rime both depend on it as `@pinyinduck/core` and import those two
+  names, so `tsc`, Vite, Vitest and `tsx` all read core's source directly
   and nothing has to build core first.
 - Search is a B-tree engine (synchronous over the asset in memory on the web, with a
   Kotlin port on Android that reads an mmapped file) that ranks through the shared
@@ -59,6 +60,8 @@ hit. [Bug reports](CONTRIBUTING.md#reporting-bugs) are welcome.
   Tone-number filtering remains available to direct callers of `@pinyinduck/core`.
 - Web reports at most 50 candidates per query.
 - Script can be toggled between Simplified and Traditional Chinese.
+- Type ü as `v` (`lv` for 绿). `lue` and `nue` work for lüe and nüe, and `jv`, `qv`, `xv`,
+  `yv` for `ju`, `qu`, `xu`, `yu`.
 - Sentence candidates: typing several words at once (`woxianghekafei`) offers one
   candidate built from dictionary words in a row (我想喝咖啡), each word shown with its own
   reading and gloss. Anything that cannot be built yet stays to compose. An apostrophe or

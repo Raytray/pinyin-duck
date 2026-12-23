@@ -7,7 +7,8 @@
  */
 
 import type { Candidate, ScriptType } from '../types.js';
-import { VALID_PINYIN_SYLLABLES, toneNumberToMark } from '../parser/pinyin.js';
+import { glossInScript } from '../dictionary/script-pairs.js';
+import { VALID_PINYIN_SYLLABLES, normalizePinyin, toneNumberToMark } from '../parser/pinyin.js';
 import type { CrossRef, DetailFile, DetailRecord, DetailTag, RichText, TagKind } from './detail-codec.js';
 
 /** What the view needs to know about a candidate. */
@@ -61,7 +62,7 @@ const SYLLABLE = /^([A-Za-zÜü:]+)([1-5]?)$/;
 function markSyllable(token: string): string | null {
   const match = SYLLABLE.exec(token);
   if (!match) return null;
-  const letters = match[1].toLowerCase().replace(/u:/g, 'ü').replace(/v/g, 'ü');
+  const letters = normalizePinyin(match[1]);
   if (letters !== 'r' && !VALID_PINYIN_SYLLABLES.has(letters)) return null;
   const marked = toneNumberToMark(letters + match[2]);
   return /^\p{Lu}/u.test(token) ? marked.charAt(0).toUpperCase() + marked.slice(1) : marked;
@@ -111,7 +112,7 @@ function renderText(text: RichText, script: ScriptType): string {
 
 function renderTag(tag: DetailTag, script: ScriptType): string {
   const body = renderText(tag.text, script);
-  return `${TAG_LABELS[tag.kind]} ${body}${tag.gloss ? `: ${tag.gloss}` : ''}`;
+  return `${TAG_LABELS[tag.kind]} ${body}${tag.gloss ? `: ${glossInScript(tag.gloss, script)}` : ''}`;
 }
 
 function renderGroup(record: DetailRecord, script: ScriptType, grouped: boolean): DetailGroup {

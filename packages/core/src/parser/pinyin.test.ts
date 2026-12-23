@@ -2,7 +2,7 @@ import { describe, it, expect } from 'vitest';
 import {
   pinyinNumbersToMarks,
   segmentPinyin,
-  cleanPinyin,
+  cleanPinyin, cleanQuery, normalizePinyin,
   toneNumberToMark,
 } from './pinyin.js';
 
@@ -48,6 +48,42 @@ describe('Pinyin Syllable Segmentation', () => {
 
   it('handles partial / prefix input', () => {
     expect(segmentPinyin('niha')).toEqual(['ni', 'ha']);
+  });
+});
+
+describe('Spellings of ü', () => {
+  it('reads lue and nue as lüe and nüe, which no other syllable is spelled like', () => {
+    expect(cleanQuery('lue')).toBe('lüe');
+    expect(cleanQuery('nue4')).toBe('nüe');
+    expect(cleanQuery('celueshang')).toBe('celüeshang');
+    expect(cleanQuery('lueren')).toBe('lüeren');
+    expect(segmentPinyin('qinlue')).toEqual(['qin', 'lüe']);
+    expect(segmentPinyin("lue'nue")).toEqual(['lüe', 'nüe']);
+  });
+
+  it('keeps lu and nu before a syllable that starts with e', () => {
+    for (const query of ['luer', 'nuer', 'luen', 'lueng', 'luei', 'nuerhachi']) {
+      expect(cleanQuery(query)).toBe(query);
+    }
+    // A typed boundary splits lu from e, as written.
+    expect(cleanQuery("lu'e")).toBe('lue');
+    expect(segmentPinyin("lu'e")).toEqual(['lu', 'e']);
+    expect(segmentPinyin('lu e')).toEqual(['lu', 'e']);
+    expect(segmentPinyin('lu3e4')).toEqual(['lu3', 'e4']);
+  });
+
+  it('leaves readings and keys as they are, so cleaning one twice changes nothing', () => {
+    // 卡尔斯鲁厄, ka3 er3 si1 lu3 e4: lu then e, not lüe.
+    const key = cleanPinyin('ka3 er3 si1 lu3 e4');
+    expect(key).toBe('kaersilue');
+    expect(cleanPinyin(key)).toBe(key);
+    expect(normalizePinyin('lue jv')).toBe('lue jü');
+  });
+
+  it('reads v after j, q, x and y as the u they are written with', () => {
+    expect(cleanQuery('jvqvxvyv')).toBe('juquxuyu');
+    expect(segmentPinyin('jvan')).toEqual(['juan']);
+    expect(cleanQuery('lv nv')).toBe('lünü');
   });
 });
 

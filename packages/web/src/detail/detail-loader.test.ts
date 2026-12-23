@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { encodeDetailFile, type DetailRecord } from '@pinyinduck/core';
+import { type DetailRecord } from '@pinyinduck/core';
+import { encodeDetailFile } from '@pinyinduck/core/build';
 import { createDetailLoader } from './detail-loader';
 
 const BUILD_ID = 0xdb58b1dc;

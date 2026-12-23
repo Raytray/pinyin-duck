@@ -11,11 +11,11 @@
 import { describe, it, expect } from 'vitest';
 import {
   BTreeDictionary,
-  buildBTree,
   scoreEntry,
   storedEntryToScorable,
   type StoredEntry,
 } from '@pinyinduck/core';
+import { buildBTree } from '@pinyinduck/core/build';
 import {
   RIME_COLUMNS,
   RIME_FIELD_SEPARATOR,
@@ -264,6 +264,12 @@ describe('rimeWeight', () => {
 });
 
 describe('rimeToneMarks and rimeComment', () => {
+  it("writes a word in the gloss in the dictionary's script", () => {
+    const pointer = entry({ shortGloss: 'see 廣州市|广州市' });
+    expect(rimeComment(pointer, 'simplified')).toBe('nǐ hǎo · see 广州市');
+    expect(rimeComment(pointer, 'traditional')).toBe('nǐ hǎo · see 廣州市');
+  });
+
   it('derives tone marks from the code so they can never drift from the pinyin', () => {
     expect(rimeToneMarks(entry())).toBe('nǐ hǎo');
     expect(rimeToneMarks(entry({ pinyinNumbers: 'lv4' }))).toBe('lǜ');
@@ -271,18 +277,18 @@ describe('rimeToneMarks and rimeComment', () => {
   });
 
   it('shows the marks and the definition together, which is the point of the IME', () => {
-    expect(rimeComment(entry())).toBe('nǐ hǎo · hello / how are you');
+    expect(rimeComment(entry(), 'simplified')).toBe('nǐ hǎo · hello / how are you');
   });
 
   it('falls back to the gloss alone when the code is not typeable pinyin', () => {
     // CC-CEDICT transliterations such as 百科 [Bai3 ke4] reach us as one syllable.
     const transcribed = entry({ pinyinNumbers: 'bai3ke4', shortGloss: 'encyclopedia' });
     expect(rimeToneMarks(transcribed)).toBe('');
-    expect(rimeComment(transcribed)).toBe('encyclopedia');
+    expect(rimeComment(transcribed, 'simplified')).toBe('encyclopedia');
   });
 
   it('emits an empty comment rather than a bare separator when there is no gloss', () => {
-    expect(rimeComment(entry({ shortGloss: '' }))).toBe('');
+    expect(rimeComment(entry({ shortGloss: '' }), 'simplified')).toBe('');
   });
 });
 

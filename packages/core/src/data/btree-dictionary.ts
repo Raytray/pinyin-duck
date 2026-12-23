@@ -107,12 +107,12 @@ export class BTreeDictionary {
     return this.header.buildId;
   }
 
-  /** Number of pages the asset is split into. */
   /** The scaled ln(corpus total) from the header; see `BTreeHeader.baseWordCost`. */
   get baseWordCost(): number {
     return this.header.baseWordCost;
   }
 
+  /** Number of pages the asset is split into. */
   get pageCount(): number {
     return this.header.pageCount;
   }

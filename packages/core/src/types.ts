@@ -1,6 +1,6 @@
 export type ScriptType = 'simplified' | 'traditional';
 
-/** A span `[start, end)` of the toneless query (`cleanPinyin(query)` offsets). */
+/** A span `[start, end)` of the toneless query (`cleanQuery(query)` offsets). */
 export interface Span {
   start: number;
   end: number;

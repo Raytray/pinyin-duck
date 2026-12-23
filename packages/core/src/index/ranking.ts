@@ -7,7 +7,8 @@
  */
 
 import { Candidate, ScriptType } from '../types.js';
-import { syllableToneEnds, type ToneConstraint } from '../parser/pinyin.js';
+import { syllableToneEnds, type ToneConstraint, pinyinAfter } from '../parser/pinyin.js';
+import { glossInScript } from '../dictionary/script-pairs.js';
 
 /**
  * How many prefix entries one query may consider before the scan stops.
@@ -75,8 +76,9 @@ export interface CandidateSource extends ScorableEntry {
  * Scores an entry against a toneless query.
  *
  * Match quality dominates. The tiers are spaced 50000 apart, and the largest
- * popularity contribution below is 30000, so a common character can never outrank a
- * better match: typing "nihao" must offer 你好, not the far more frequent 你.
+ * popularity contribution below is 50000 (20000 for frequency plus 30000 for HSK level).
+ * That can close the gap of one tier, which sorting by coverage first keeps harmless:
+ * typing "nihao" must offer 你好, not the far more frequent 你.
  */
 export function scoreEntry(
   entry: ScorableEntry,
@@ -194,11 +196,13 @@ export function hanziIn(entry: { simplified: string; traditional: string }, scri
 export function entryToCandidate(
   entry: CandidateSource,
   script: ScriptType,
-  tonelessQuery: string
+  tonelessQuery: string,
+  query: string = tonelessQuery
 ): Candidate {
   const hanzi = hanziIn(entry, script);
+  // Cut from what was typed, which has the same letters as the toneless query.
   const remainingPinyin = tonelessQuery.startsWith(entry.pinyinClean)
-    ? tonelessQuery.slice(entry.pinyinClean.length)
+    ? pinyinAfter(query, entry.pinyinClean.length)
     : '';
 
   return {
@@ -208,7 +212,7 @@ export function entryToCandidate(
     traditional: entry.traditional,
     pinyinMarks: entry.pinyinMarks,
     pinyinNumbers: entry.pinyinNumbers,
-    shortGloss: entry.shortGloss,
+    shortGloss: glossInScript(entry.shortGloss, script),
     frequency: entry.frequency,
     matchedPinyin: entry.pinyinClean,
     remainingPinyin,

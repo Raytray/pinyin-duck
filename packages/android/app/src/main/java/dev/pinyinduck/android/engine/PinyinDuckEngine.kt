@@ -9,8 +9,8 @@ import java.util.PriorityQueue
  *
  *  1. exact matches, from one root-to-leaf descent;
  *  2. prefix matches, from that descent plus a bounded forward leaf scan;
- *  3. for a multi-syllable query whose last syllable is still incomplete, the first
- *     syllable is looked up too, so `nihao` can still offer `你`.
+ *  3. for a multi-syllable query, each leading run of its syllables is looked up too, so
+ *     `nihao` can still offer `你` and `womenjintian` offers `我们`.
  *
  * Alongside the words it offers at most one Sentence candidate ([findSentence]), placed by
  * the rules of #30: words that leave nothing to compose come first; among them the sentence
@@ -47,9 +47,14 @@ class PinyinDuckEngine(
         val budget = options.maxMatches ?: maxMatches
 
         val segments = segmentPinyin(rawQuery)
-        val tonelessQuery = cleanPinyin(rawQuery)
+        val tonelessQuery = cleanQuery(rawQuery)
         val toneFilter = parseToneFilter(rawQuery)
         val hasToneFilter = toneFilter.isNotEmpty()
+        // No letters (a lone apostrophe): the empty key is a prefix of every entry.
+        if (tonelessQuery.isEmpty()) return SearchResult(rawQuery, segments, emptyList(), 0)
+
+        // Where an apostrophe, a space, a hyphen or a tone digit was typed.
+        val forced = queryBoundaries(rawQuery).forced
 
         // Keep the best-scoring entry per displayed hanzi, so dedup and ranking happen in
         // one pass with no full-dictionary materialization. Insertion order is preserved
@@ -59,6 +64,8 @@ class PinyinDuckEngine(
         fun consider(entry: StoredEntry) {
             // A row for one script only stands in for rows the other script shows instead.
             if (entry.onlyIn != null && entry.onlyIn != options.script) return
+            // A word whose syllables run across a typed boundary is not offered: `xi'an` has no 先.
+            if (!spansForced(entry.pinyinNumbers, 0, entry.key.length, forced)) return
             val score = scoreEntry(entry.toScorable(), tonelessQuery, toneFilter)
             if (hasToneFilter && score <= 0) return
             val hanzi = hanziIn(entry, options.script)
@@ -73,11 +80,13 @@ class PinyinDuckEngine(
 
         if (!options.exactOnly) dictionary.scanPrefixWithin(tonelessQuery, budget, ::consider)
 
-        // A multi-syllable query whose last syllable is incomplete (e.g. "nih" or "nihao")
-        // also offers matches for the first full syllable.
-        val firstSyllable = segments.firstOrNull()?.let { cleanPinyin(it) }.orEmpty()
-        if (segments.size > 1 && firstSyllable.isNotEmpty() && firstSyllable != tonelessQuery) {
-            for (entry in dictionary.lookupExact(firstSyllable)) consider(entry)
+        // An input longer than one word also offers the words it starts with: every leading run
+        // of its syllables (`womenj` offers 我 and 我们).
+        var run = 0
+        for (segment in segments.take(MAX_LEADING_SYLLABLES)) {
+            run += cleanPinyin(segment).length
+            if (run >= tonelessQuery.length) break // the whole query, looked up above
+            for (entry in dictionary.lookupExact(tonelessQuery.substring(0, run))) consider(entry)
         }
 
         // Coverage first (#30): words that leave nothing to compose, then the rest by how much
@@ -122,12 +131,15 @@ class PinyinDuckEngine(
         }
         val total = uniqueCount + if (sentence != null) 1 else 0
 
+        // What a pick leaves is cut from this: as typed, apostrophes and tones included, but with
+        // ü as the dictionary spells it.
+        val typed = normalizePinyin(rawQuery)
         val candidates =
             if (offset < slots.size) {
                 slots.subList(offset, minOf(offset + limit, slots.size)).map { slot ->
                     when (slot) {
-                        is SentenceResult -> slot.toCandidate(options.script, tonelessQuery)
-                        else -> (slot as ScoredEntry).entry.toCandidate(options.script, tonelessQuery)
+                        is SentenceResult -> slot.toCandidate(options.script, tonelessQuery, typed)
+                        else -> (slot as ScoredEntry).entry.toCandidate(options.script, tonelessQuery, typed)
                     }
                 }
             } else {
@@ -174,12 +186,16 @@ class PinyinDuckEngine(
                 .filter { it.offset > start && it.offset <= end }
                 .map { it.copy(offset = it.offset - start) }
 
+        // A word never runs across an apostrophe or space typed inside the span. One typed at
+        // its end belongs to what follows, unless the span ends the query, where it stops a
+        // completion running on past it.
+        val forced = if (end == toneless.length) boundaries.forced else boundaries.forced.copyOf(end)
+
         val chosen = HashMap<String, ScoredEntry>()
 
         fun consider(entry: StoredEntry) {
             if (entry.onlyIn != null && entry.onlyIn != script) return
-            // A word never runs across an apostrophe or space typed inside the span.
-            if (!spansForced(entry.pinyinNumbers, start, end, boundaries.forced)) return
+            if (!spansForced(entry.pinyinNumbers, start, start + entry.key.length, forced)) return
             val score = scoreEntry(entry.toScorable(), key, toneFilter)
             if (toneFilter.isNotEmpty() && score <= 0) return
             val hanzi = hanziIn(entry, script)
@@ -257,6 +273,9 @@ class PinyinDuckEngine(
     )
 
     private companion object {
+        /** The longest leading run of syllables looked up as a word, Rime's `max_word_length`. */
+        const val MAX_LEADING_SYLLABLES = 10
+
         /**
          * Deterministic ordering for equal scores.
          *
@@ -302,6 +321,7 @@ private fun SentenceResult.hanzi(script: ScriptType): String = words.joinToStrin
 private fun SentenceResult.toCandidate(
     script: ScriptType,
     tonelessQuery: String,
+    query: String,
 ): Candidate {
     val parts =
         words.map {
@@ -319,7 +339,7 @@ private fun SentenceResult.toCandidate(
         shortGloss = parts.joinToString(" · ") { it.shortGloss },
         frequency = 0,
         matchedPinyin = parts.joinToString("") { it.matchedPinyin },
-        remainingPinyin = if (full) "" else tonelessQuery.substring(covered),
+        remainingPinyin = if (full) "" else pinyinAfter(query, covered),
         entryIds = emptyList(),
         words = parts,
     )
@@ -340,6 +360,7 @@ private fun StoredEntry.toScorable() =
 private fun StoredEntry.toCandidate(
     script: ScriptType,
     tonelessQuery: String,
+    query: String = tonelessQuery,
 ) = entryToCandidate(
     entry = toScorable(),
     traditional = traditional,
@@ -348,4 +369,5 @@ private fun StoredEntry.toCandidate(
     script = script,
     tonelessQuery = tonelessQuery,
     entryIds = entryIds,
+    query = query,
 )

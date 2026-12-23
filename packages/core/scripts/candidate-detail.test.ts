@@ -13,10 +13,10 @@ import type { Candidate, ScriptType } from '../src/types';
 
 /** Builds both files from `lines` and returns a lookup of the candidates and their detail. */
 function build(...lines: string[]) {
-  const { rows, entries } = joinCorpora(lines.join('\n'), '', '');
+  const { rows, entries, targets } = joinCorpora(lines.join('\n'), '', '');
   const { bytes, buildId } = encodeDictionary(rows);
   const dictionary = BTreeDictionary.open(bytes);
-  const detail = DetailFile.open(encodeDetailFile(detailRecords(entries, entryGloss), buildId), dictionary.buildId);
+  const detail = DetailFile.open(encodeDetailFile(detailRecords(entries, (entry) => entryGloss(entry, targets)), buildId), dictionary.buildId);
   const engine = new LazyPinyinSearchEngine(dictionary);
   const candidate = (query: string, hanzi: string, script: ScriptType): Candidate => {
     const found = engine.search(query, { script, exactOnly: true }).candidates.find((c) => c.hanzi === hanzi);

@@ -463,32 +463,47 @@ private val SYLLABLE_PATTERN = Regex("^([$SYLLABLE_LETTERS]+)([1-5]?)$")
 /** Runs of whitespace, apostrophes and hyphens that separate syllables. */
 private val SYLLABLE_SEPARATORS = Regex("[ \t'’-]")
 
-/** Any digit, matching the `\d` the TypeScript ranker scans a query with. */
-private val SYLLABLE_SEPARATORS_RUN = Regex("[\\s'’-]+")
+/** A run of whitespace, which [normalizePinyin] collapses to one space. */
+private val WHITESPACE_RUN = Regex("\\s+")
+
+/** j, q, x and y are only ever followed by ü, which pinyin writes `u`: `jv` is `ju`. */
+private val UMLAUT_AFTER_JQXY = Regex("([jqxy])ü")
 
 /**
- * Normalizes pinyin text by converting umlaut variants (`u:` or `v`) to `ü`, collapsing
- * whitespace and trimming.
+ * `lue` and `nue` without the dots. A final r, n or ng, or an i, means `lu` or `nu` before a
+ * syllable starting with e instead (`luer`, 鲁尔).
+ */
+private val UNDOTTED_LUE_NUE = Regex("([nl])ue(?!i|[nr](?![aeiouü]))")
+
+/**
+ * Normalizes pinyin text: ü's other spellings (`u:`, `v`) become ü, and whitespace is
+ * collapsed and trimmed. Readings, keys and typed text all go through it, and running it
+ * twice changes nothing. `normalizePinyin` in `pinyin.ts`.
  */
 fun normalizePinyin(input: String): String =
     input
         .lowercase()
         .replace("u:", "ü")
         .replace('v', 'ü')
-        .replace(Regex("\\s+"), " ")
+        .replace(WHITESPACE_RUN, " ")
         .trim()
+
+/**
+ * [normalizePinyin] for text the learner typed, which also reads `jv` as `ju` and `lue` as
+ * `lüe`. Only for typed text: a reading or key may hold `lu` then `e` (卡尔斯鲁厄). No rule
+ * changes the number of letters. `typedPinyin` in `pinyin.ts`.
+ */
+fun typedPinyin(query: String): String =
+    normalizePinyin(query)
+        .replace(UMLAUT_AFTER_JQXY, "$1u")
+        .replace(UNDOTTED_LUE_NUE, "$1üe")
 
 /**
  * Converts a single numbered syllable to marked pinyin, e.g. `hao3` to `hǎo` and `lv4`
  * to `lǜ`. Returns the input unchanged when it is not a syllable.
  */
 fun toneNumberToMark(syllable: String): String {
-    val normalized =
-        syllable
-            .trim()
-            .lowercase()
-            .replace("u:", "ü")
-            .replace('v', 'ü')
+    val normalized = normalizePinyin(syllable)
     val match = SYLLABLE_PATTERN.matchEntire(normalized) ?: return syllable
 
     val letters = match.groupValues[1]
@@ -547,12 +562,7 @@ private fun isSyllableSeparator(char: Char): Boolean = char == ' ' || char == '\
  * `hao3`).
  */
 fun segmentPinyin(input: String): List<String> {
-    val cleaned =
-        input
-            .lowercase()
-            .replace("u:", "ü")
-            .replace('v', 'ü')
-            .trim()
+    val cleaned = typedPinyin(input)
     if (cleaned.isEmpty()) return emptyList()
 
     if (SYLLABLE_SEPARATORS.containsMatchIn(cleaned)) {
@@ -630,13 +640,16 @@ private fun segmentContinuousPinyin(text: String): List<String> {
 /** Strips tone numbers, diacritics and apostrophes to a toneless pinyin key. */
 fun cleanPinyin(pinyin: String): String {
     val builder = StringBuilder(pinyin.length)
-    for (char in pinyin.lowercase().replace("u:", "ü").replace('v', 'ü')) {
+    for (char in normalizePinyin(pinyin)) {
         // A marked vowel collapses to its base letter; digits and apostrophes drop out.
         val mapped = TONE_CHAR_MAP[char] ?: char
         if (mapped in 'a'..'z' || mapped == 'ü') builder.append(mapped)
     }
     return builder.toString()
 }
+
+/** The toneless search key of typed text: [cleanPinyin] of [typedPinyin]. */
+fun cleanQuery(query: String): String = cleanPinyin(typedPinyin(query))
 
 /**
  * A tone typed in a query, anchored where its syllable ends.
@@ -660,12 +673,29 @@ internal fun tonelessLetter(char: Char): Char? {
 }
 
 /**
+ * What was typed in [query] after its first [letters] toneless pinyin letters, an offset in
+ * [cleanQuery] of it. Apostrophes and tone digits survive, so the rest reads as it did:
+ * `wolu'e` leaves `lu'e`, not `lue`. Any of them right before the next letter go with what
+ * came before. `pinyinAfter` in `pinyin.ts`.
+ */
+internal fun pinyinAfter(
+    query: String,
+    letters: Int,
+): String {
+    var seen = 0
+    for ((i, char) in query.withIndex()) {
+        if (tonelessLetter(char) != null && ++seen > letters) return query.substring(i)
+    }
+    return ""
+}
+
+/**
  * Reads the tone digits (1-5) typed in a query, each anchored at the toneless offset where
  * it was typed. Offsets line up with [cleanPinyin] of the query, the key the engine
  * searches on. Digits outside 1-5 are not tones and are ignored.
  */
 fun parseToneFilter(input: String): List<ToneConstraint> {
-    val normalized = input.lowercase().replace("u:", "ü").replace('v', 'ü')
+    val normalized = typedPinyin(input)
     val constraints = ArrayList<ToneConstraint>()
     var offset = 0
     for (char in normalized) {
@@ -684,14 +714,25 @@ fun parseToneFilter(input: String): List<ToneConstraint> {
  * letters (CC-CEDICT's `·` and `,`) are not syllables and are skipped.
  */
 fun syllableToneEnds(pinyinNumbers: String): List<ToneConstraint> {
+    // One pass, as a search runs this on every row it scans once a boundary or tone is typed.
     val ends = ArrayList<ToneConstraint>()
     var offset = 0
-    for (token in SYLLABLE_SEPARATORS_RUN.split(pinyinNumbers)) {
-        val letters = cleanPinyin(token).length
-        if (letters == 0) continue
-        offset += letters
-        val last = token.lastOrNull()
-        ends.add(ToneConstraint(offset, if (last != null && last in '1'..'5') last - '0' else 0))
+    var letters = false
+    var tone = 0
+    for (i in 0..pinyinNumbers.length) {
+        val char = if (i < pinyinNumbers.length) pinyinNumbers[i] else ' '
+        if (char == ' ' || char == '\'' || char == '’' || char == '-') {
+            if (letters) ends.add(ToneConstraint(offset, tone))
+            letters = false
+            tone = 0
+        } else if (char in 'a'..'z' || char in 'A'..'Z' || char == 'ü' || char == 'Ü') {
+            offset++
+            letters = true
+            tone = 0
+        } else {
+            // Only a digit that closes the syllable is its tone.
+            tone = if (char in '1'..'5') char - '0' else 0
+        }
     }
     return ends
 }
